@@ -279,6 +279,10 @@ public class OpsiServiceNOMPersistenceController {
 
 	public boolean makeConnection() {
 		Logging.info(this, "trying to make connection");
+		if (!exec.testConnection(false)) {
+			Logging.info(this, "connection probe failed");
+			return false;
+		}
 		boolean result = exec.doCall(RPCMethodName.ACCESS_CONTROL_AUTHENTICATED);
 
 		if (!result) {

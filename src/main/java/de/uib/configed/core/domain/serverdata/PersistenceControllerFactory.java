@@ -64,6 +64,7 @@ public final class PersistenceControllerFactory {
 
 			if (!hostData.useSSO()) {
 				hostData.useMFA(userDataService.usesMFA());
+				persistenceController.getExecutioner().getHostData().useMFA(hostData.useMFA());
 				Logging.debug(
 						"PersistenceControllerFactory.getNewPersistenceController() - isMultiFactorAuthenticationEnabled:",
 						hostData.useMFA());

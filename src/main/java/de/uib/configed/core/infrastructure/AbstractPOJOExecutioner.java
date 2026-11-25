@@ -103,8 +103,6 @@ public abstract class AbstractPOJOExecutioner {
 		return errorMessage;
 	}
 
-	// returns false if the "error" key does not exist or is null
-	// Otherwise returns true which means call was successful
 	private boolean checkResponse(Map<String, Object> retrieved) {
 		if (retrieved == null) {
 			return false;
@@ -119,7 +117,7 @@ public abstract class AbstractPOJOExecutioner {
 				Object resultValue = retrieved.get("result");
 				Logging.debug(this, "got result ", resultValue);
 
-				return true;
+				return retrieved.containsKey("result");
 			}
 		}
 	}

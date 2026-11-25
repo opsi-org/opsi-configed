@@ -20,6 +20,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.java_websocket.handshake.ServerHandshake;
 import org.msgpack.jackson.dataformat.MessagePackMapper;
@@ -43,9 +44,9 @@ public class Messagebus implements MessagebusListener {
 	private static Messagebus instance;
 
 	private WebSocketClientEndpoint messagebusWebSocket;
-	private boolean connected;
-	private boolean disconnecting;
-	private boolean reconnecting;
+	private volatile boolean connected;
+	private volatile boolean disconnecting;
+	private final AtomicBoolean reconnecting = new AtomicBoolean();
 	private boolean initialSubscriptionReceived;
 	private ConfigedMain configedMain;
 
@@ -61,6 +62,11 @@ public class Messagebus implements MessagebusListener {
 	}
 
 	public boolean connect() throws InterruptedException {
+		ServerFacade exec = getServerFacadeExecutor();
+		if (exec.isMFARecoveryPending()) {
+			Logging.info(this, "Messagebus connection paused while waiting for a new OTP");
+			return false;
+		}
 		if (messagebusWebSocket != null && isConnected()) {
 			Logging.info(this, "Messagebus is already connected");
 			return true;
@@ -73,7 +79,6 @@ public class Messagebus implements MessagebusListener {
 		Logging.notice(this, "Connecting to messagebus at", uri);
 
 		String basicAuthEnc = createEncBasicAuth();
-		ServerFacade exec = getServerFacadeExecutor();
 
 		messagebusWebSocket = new WebSocketClientEndpoint(uri);
 		messagebusWebSocket.registerListener(this);
@@ -99,6 +104,7 @@ public class Messagebus implements MessagebusListener {
 		// Socket is open, but may be closed again soon if unauthorized
 				waitForInitialChannelSubscritionEvent(10000)) {
 			connected = true;
+			reconnecting.set(false);
 			Logging.notice(this, "Connected to messagebus");
 			sendStandardChannelSubscriptions();
 		}
@@ -161,7 +167,7 @@ public class Messagebus implements MessagebusListener {
 
 	private static String createEncBasicAuth() {
 		ServerFacade exec = getServerFacadeExecutor();
-		if (exec.isUseSAML()) {
+		if (exec.isUseSAML() || (exec.getHostData().useMFA() && exec.getSessionId() != null)) {
 			return null;
 		}
 		String basicAuth = String.format("%s:%s", exec.getHostData().getUser(), exec.getHostData().getPassword());
@@ -299,7 +305,7 @@ public class Messagebus implements MessagebusListener {
 	}
 
 	public void setReconnecting(boolean reconnecting) {
-		this.reconnecting = reconnecting;
+		this.reconnecting.set(reconnecting);
 	}
 
 	@Override
@@ -311,13 +317,13 @@ public class Messagebus implements MessagebusListener {
 	public void onClose(int code, String reason, boolean remote) {
 		// The close codes are documented in class org.java_websocket.framing.CloseFrame
 		Logging.info(this, "Messagebus connection closed by ", remote ? "opsi service" : "us", " Code=", code,
-				" Reason='", reason, "', disconnecting=", disconnecting, ", reconnecting=", reconnecting);
+				" Reason='", reason, "', disconnecting=", disconnecting, ", reconnecting=", reconnecting.get());
 		boolean wasDisconnecting = disconnecting;
 		connected = false;
 		disconnecting = false;
 		boolean authenticationError = reason != null && reason.toLowerCase(Locale.ROOT).contains("authentication");
 
-		if (!wasDisconnecting && !reconnecting) {
+		if (!wasDisconnecting && reconnecting.compareAndSet(false, true)) {
 			new RetryConnectingThread(authenticationError, this).start();
 		}
 	}

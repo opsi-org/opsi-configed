@@ -7,6 +7,7 @@
 package de.uib.configed.core.infrastructure;
 
 import java.io.IOException;
+import java.net.HttpURLConnection;
 import java.net.SocketTimeoutException;
 import java.net.URL;
 import java.text.MessageFormat;
@@ -14,6 +15,7 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.function.BooleanSupplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -42,13 +44,30 @@ public class ConnectionHandler {
 	private ConnectionErrorReporter reporter;
 	private RequestMethod requestMethod = RequestMethod.POST;
 	private boolean notifyUserOfErrors;
+	private PreflightErrorHandler preflightErrorHandler = connection -> {
+		String detail = connection.getResponseCode() + " " + connection.getResponseMessage();
+		Logging.warning(this, "Connection preflight failed: ", detail);
+		return new ConnectionState(ConnectionState.ERROR, detail);
+	};
+
+	@FunctionalInterface
+	interface PreflightErrorHandler {
+		ConnectionState handle(HttpsURLConnection connection) throws IOException;
+	}
+
+	void setPreflightErrorHandler(PreflightErrorHandler preflightErrorHandler) {
+		this.preflightErrorHandler = preflightErrorHandler;
+	}
 
 	public enum RequestMethod {
 		POST, GET, HEAD
 	}
 
 	private enum PreflightResult {
-		ALLOWED, NOT_CONFIGSERVER, CLIENT_PRINCIPAL
+		ALLOWED, NOT_CONFIGSERVER, CLIENT_PRINCIPAL, HTTP_ERROR
+	}
+
+	private record PreflightResponse(PreflightResult result, HttpsURLConnection connection) {
 	}
 
 	private Map<PreflightResult, ConnectionInfo> connectionInfoMap = Map.of(PreflightResult.NOT_CONFIGSERVER,
@@ -79,10 +98,15 @@ public class ConnectionHandler {
 	 *                          encountered connection error.
 	 */
 	public ConnectionHandler(URL serviceURL, Map<String, String> requestProperties, boolean notifyUserOfErrors) {
+		this(serviceURL, requestProperties, notifyUserOfErrors, () -> true);
+	}
+
+	public ConnectionHandler(URL serviceURL, Map<String, String> requestProperties, boolean notifyUserOfErrors,
+			BooleanSupplier generalErrorsAllowed) {
 		this.serviceURL = serviceURL;
 		this.requestProperties = requestProperties != null ? new HashMap<>(requestProperties) : null;
 		this.conStat = new ConnectionState(ConnectionState.STARTED_CONNECTING);
-		this.reporter = ConnectionErrorReporter.getNewInstance(conStat);
+		this.reporter = ConnectionErrorReporter.getNewInstance(conStat, generalErrorsAllowed);
 		this.notifyUserOfErrors = notifyUserOfErrors;
 	}
 
@@ -154,8 +178,10 @@ public class ConnectionHandler {
 	 * 
 	 * @param doOutput whether or not the DoOutput flag in
 	 *                 {@code HttpsURLConnection} should be enabled.
-	 * @return established HTTPS connection with the server; null indicates
-	 *         unsuccessful connection.
+	 * @return established HTTPS connection for the requested method, or null if
+	 *         the preflight failed, the connection failed, or the target was
+	 *         ineligible. Failed preflight responses are handled and
+	 *         disconnected before returning.
 	 */
 	public HttpsURLConnection establishConnection(boolean doOutput) {
 		return establishConnection(doOutput, false);
@@ -180,9 +206,17 @@ public class ConnectionHandler {
 		HttpsURLConnection connection = null;
 
 		try {
-			PreflightResult preflightResult = checkTargetEligibility(certValidator, timeout);
-			if (preflightResult != PreflightResult.ALLOWED) {
-				handlePreflightDenial(preflightResult);
+			PreflightResponse preflight = checkTargetEligibility(certValidator, timeout);
+			if (preflight.result() == PreflightResult.HTTP_ERROR) {
+				try {
+					conStat = preflightErrorHandler.handle(preflight.connection());
+				} finally {
+					preflight.connection().disconnect();
+				}
+				return null;
+			}
+			if (preflight.result() != PreflightResult.ALLOWED) {
+				handlePreflightDenial(preflight.result());
 				return null;
 			}
 
@@ -225,6 +259,10 @@ public class ConnectionHandler {
 			CertificateValidatorFactory.resetCertificateValidators();
 		} catch (SocketTimeoutException ste) {
 			conStat = new ConnectionState(ConnectionState.TIMEOUT, ste.toString());
+			if (connection != null) {
+				connection.disconnect();
+				connection = null;
+			}
 			Logging.warning(ste, "Timeout exception reached, we have a set timeout of",
 					System.getProperty("sun.net.client.defaultConnectTimeout"), "ms");
 
@@ -267,8 +305,10 @@ public class ConnectionHandler {
 		CertificateValidatorFactory.resetCertificateValidators();
 	}
 
-	private PreflightResult checkTargetEligibility(CertificateValidator certValidator, int timeout) throws IOException {
+	private PreflightResponse checkTargetEligibility(CertificateValidator certValidator, int timeout)
+			throws IOException {
 		HttpsURLConnection connection = null;
+		boolean httpError = false;
 		try {
 			connection = (HttpsURLConnection) serviceURL.openConnection();
 			connection.setConnectTimeout(timeout);
@@ -297,12 +337,21 @@ public class ConnectionHandler {
 			Logging.debug(this, "preflight HEAD response code=", code, ", role=", role, ", x-opsi-user-id=", userId,
 					" (type=", principalType, ")", ", endpoint=", safeEndpoint(serviceURL), ", timeoutMs=", timeout);
 
-			if (!ROLE_CONFIGSERVER.equals(role)) {
-				return PreflightResult.NOT_CONFIGSERVER;
+			// These authentication endpoints support GET/POST, but not the HEAD preflight.
+			boolean unsupportedAuthHead = code == HttpURLConnection.HTTP_BAD_METHOD
+					&& ("/auth/session_id".equals(serviceURL.getPath())
+							|| "/auth/wait_authenticated".equals(serviceURL.getPath()));
+			if (code >= HttpURLConnection.HTTP_BAD_REQUEST && !unsupportedAuthHead) {
+				httpError = true;
+				return new PreflightResponse(PreflightResult.HTTP_ERROR, connection);
 			}
-			return "client".equals(principalType) ? PreflightResult.CLIENT_PRINCIPAL : PreflightResult.ALLOWED;
+			if (!ROLE_CONFIGSERVER.equals(role)) {
+				return new PreflightResponse(PreflightResult.NOT_CONFIGSERVER, null);
+			}
+			return new PreflightResponse(
+					"client".equals(principalType) ? PreflightResult.CLIENT_PRINCIPAL : PreflightResult.ALLOWED, null);
 		} finally {
-			if (connection != null) {
+			if (connection != null && !httpError) {
 				try {
 					connection.disconnect();
 				} catch (RuntimeException e) {
