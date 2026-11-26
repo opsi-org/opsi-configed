@@ -49,6 +49,8 @@ public final class PersistenceControllerFactory {
 
 		Logging.info("a PersistenceController initiated, got null? ", persistenceController == null);
 
+		CacheManager.getInstance().clearAllCachedData();
+
 		while (persistenceController.getConnectionState().getState() == ConnectionState.UNDEFINED
 				|| persistenceController.getConnectionState().getState() == ConnectionState.RETRY_CONNECTION) {
 			persistenceController.getDataServices().user.checkMultiFactorAuthenticationPD(hostData.getUser());
