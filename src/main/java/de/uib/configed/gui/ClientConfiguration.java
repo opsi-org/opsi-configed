@@ -208,7 +208,7 @@ public class ClientConfiguration extends JTabbedPane implements ChangeListener {
 			return;
 		}
 
-		ConfigedMain.getMainFrame().activateLoadingCursor();
+		ConfigedMain.activateLoadingCursor();
 
 		switch (getSelectedIndex()) {
 		case 0 -> {
@@ -225,6 +225,6 @@ public class ClientConfiguration extends JTabbedPane implements ChangeListener {
 
 		lastSelectedIndex = getSelectedIndex();
 
-		ConfigedMain.getMainFrame().deactivateLoadingCursor();
+		ConfigedMain.deactivateLoadingCursor();
 	}
 }

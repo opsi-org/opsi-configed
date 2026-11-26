@@ -65,14 +65,14 @@ public class PanelHostProperties extends AbstractConfigurationTab {
 	}
 
 	private void reload() {
-		ConfigedMain.getMainFrame().activateLoadingCursor();
+		ConfigedMain.activateLoadingCursor();
 		if (!CacheIdentifier.ALL_DATA.toString().equals(persistenceController.getTriggeredEvent())) {
 			persistenceController.reloadData(ReloadEvent.DEPOT_PROPERTIES_DATA_RELOAD.toString());
 		}
 
 		updateContent();
 
-		ConfigedMain.getMainFrame().deactivateLoadingCursor();
+		ConfigedMain.deactivateLoadingCursor();
 	}
 
 	@Override

@@ -52,10 +52,10 @@ public class PanelLicensesStatistics extends MultiTablePanel {
 	@Override
 	public void reset() {
 		if (!CacheManager.getInstance().isDataCached(CacheIdentifier.ROWS_LICENSES_STATISTICS)) {
-			ConfigedMain.getMainFrame().activateLoadingCursor();
+			ConfigedMain.activateLoadingCursor();
 			SwingUtilities.invokeLater(() -> {
 				panelStatistics.reload();
-				ConfigedMain.getMainFrame().deactivateLoadingCursor();
+				ConfigedMain.deactivateLoadingCursor();
 			});
 		} else if (panelStatistics.getTableModel().getRows().isEmpty()) {
 			panelStatistics.getTableModel().resetLocally();

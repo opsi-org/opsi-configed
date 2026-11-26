@@ -107,12 +107,12 @@ public abstract class AbstractMultiClientExporter<T extends AbstractSingleClient
 	private static void showLoadingIndicator() {
 		ConfigedMain.getMainFrame()
 				.activateLoadingPane(Configed.getResourceValue("AbstractMultiClientExporter.export.loading.message"));
-		ConfigedMain.getMainFrame().activateLoadingCursor();
+		ConfigedMain.activateLoadingCursor();
 	}
 
 	private static void hideLoadingIndicator() {
 		ConfigedMain.getMainFrame().deactivateLoadingPane();
-		ConfigedMain.getMainFrame().deactivateLoadingCursor();
+		ConfigedMain.deactivateLoadingCursor();
 	}
 
 	private int exportClients(ExportConfig config, Set<String> clients, OverwriteDecision decision) {

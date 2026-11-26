@@ -51,7 +51,7 @@ public class LogTabComponent extends LogPaneComponent {
 		super.reload();
 		Logging.info("reload logFileType ", logFileType);
 
-		ConfigedMain.getMainFrame().activateLoadingCursor();
+		ConfigedMain.activateLoadingCursor();
 		Rectangle visibleRectangle = logTextPane.getVisibleRect();
 		int caretPosition = logTextPane.getCaretPosition();
 		ConfigedMain.getMainFrame().getMainPanelManager().getClientConfiguration().setLogFileTab(logFileType, true,
@@ -59,31 +59,31 @@ public class LogTabComponent extends LogPaneComponent {
 		SwingUtilities.invokeLater(() -> {
 			logTextPane.setCaretPosition(caretPosition);
 			logTextPane.scrollRectToVisible(visibleRectangle);
-			ConfigedMain.getMainFrame().deactivateLoadingCursor();
+			ConfigedMain.deactivateLoadingCursor();
 		});
 	}
 
 	@Override
 	public void download() {
-		ConfigedMain.getMainFrame().activateLoadingCursor();
+		ConfigedMain.activateLoadingCursor();
 		String fileName = retrieveFileName(getInfo(), logFileType);
 		String filePath = retrieveFilePath(fileName + LOGFILE_EXTENSION);
 		if (filePath != null && !filePath.isEmpty()) {
 			saveToFile(filePath, getLines());
 		}
-		ConfigedMain.getMainFrame().deactivateLoadingCursor();
+		ConfigedMain.deactivateLoadingCursor();
 	}
 
 	@Override
 	protected void downloadAsZip() {
 		Logging.info(this, "saveAsZip");
-		ConfigedMain.getMainFrame().activateLoadingCursor();
+		ConfigedMain.activateLoadingCursor();
 		String fileName = retrieveFileName(getInfo(), logFileType);
 		String filePath = retrieveFilePath(fileName + ".zip");
 		if (filePath != null && !filePath.isEmpty()) {
 			saveToZipFile(filePath, fileName, getLines());
 		}
-		ConfigedMain.getMainFrame().deactivateLoadingCursor();
+		ConfigedMain.deactivateLoadingCursor();
 	}
 
 	@Override
@@ -94,7 +94,7 @@ public class LogTabComponent extends LogPaneComponent {
 
 		Logging.info(this, "got log file type ", logFileType);
 
-		ConfigedMain.getMainFrame().activateLoadingCursor();
+		ConfigedMain.activateLoadingCursor();
 		String fileName = retrieveFileName(getInfo(), ALL_LOGFILES_SUFFIX);
 		Logging.info(this, "retrieving file path");
 		String filePath = retrieveFilePath(fileName + ".zip");
@@ -106,7 +106,7 @@ public class LogTabComponent extends LogPaneComponent {
 		Logging.info(this, "file path retrieved: ", filePath);
 
 		saveAllToZipFile(filePath, retrieveAllLogFiles());
-		ConfigedMain.getMainFrame().deactivateLoadingCursor();
+		ConfigedMain.deactivateLoadingCursor();
 	}
 
 	private static String retrieveFileName(String clientName, String suffix) {

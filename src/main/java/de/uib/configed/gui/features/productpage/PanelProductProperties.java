@@ -188,14 +188,14 @@ public class PanelProductProperties extends AbstractConfigurationTab {
 		@Override
 		public void reload() {
 			Logging.info(this, "reload()");
-			ConfigedMain.getMainFrame().activateLoadingCursor();
+			ConfigedMain.activateLoadingCursor();
 			if (!CacheIdentifier.ALL_DATA.toString().equals(persistenceController.getTriggeredEvent())) {
 				persistenceController.reloadData(ReloadEvent.DEPOT_PRODUCT_PROPERTIES_DATA_RELOAD.toString());
 			}
 			int[] selectedRows = genEditTable.getSelectedRows();
 			super.reload();
 			genEditTable.setRowSelectionInterval(selectedRows[0], selectedRows[selectedRows.length - 1]);
-			ConfigedMain.getMainFrame().deactivateLoadingCursor();
+			ConfigedMain.deactivateLoadingCursor();
 		}
 
 		@Override

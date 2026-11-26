@@ -254,8 +254,8 @@ public class HostConfigsTree extends JPanel implements TreeSelectionListener {
 
 	/**
 	 * Replaces the detail component while keeping the current divider position,
-	 * then restores it after the containing window has laid out the nested split
-	 * pane.
+	 * then restores it after the containing window has laid out the nested
+	 * split pane.
 	 * <p>
 	 * The deferred callback skips restoration if the pane is no longer showing
 	 * the component that triggered it, preventing an outdated tree selection
@@ -477,7 +477,7 @@ public class HostConfigsTree extends JPanel implements TreeSelectionListener {
 	}
 
 	protected void reload() {
-		ConfigedMain.getMainFrame().activateLoadingCursor();
+		ConfigedMain.activateLoadingCursor();
 		// partial reload
 		buildUserConfig();
 
@@ -493,7 +493,7 @@ public class HostConfigsTree extends JPanel implements TreeSelectionListener {
 			tree.scrollRowToVisible(row);
 		}
 
-		ConfigedMain.getMainFrame().deactivateLoadingCursor();
+		ConfigedMain.deactivateLoadingCursor();
 	}
 
 	private void addUser() {

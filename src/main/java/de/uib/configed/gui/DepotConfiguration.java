@@ -112,7 +112,7 @@ public class DepotConfiguration extends JTabbedPane implements ChangeListener, L
 	}
 
 	private void updateTab() {
-		ConfigedMain.getMainFrame().activateLoadingCursor();
+		ConfigedMain.activateLoadingCursor();
 
 		switch (getSelectedIndex()) {
 		case 0 -> {
@@ -130,7 +130,7 @@ public class DepotConfiguration extends JTabbedPane implements ChangeListener, L
 		default -> Logging.warning(this, "unexpected visualViewIndex ", getSelectedIndex(), " in depots view");
 		}
 
-		ConfigedMain.getMainFrame().deactivateLoadingCursor();
+		ConfigedMain.deactivateLoadingCursor();
 	}
 
 	private void initHostConfigTab() {

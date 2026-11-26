@@ -112,7 +112,7 @@ public final class ExtraFrameController {
 
 	public static void startProductActionFrame() {
 		Logging.info("startProductActionFrame ");
-		ConfigedMain.getMainFrame().activateLoadingCursor();
+		ConfigedMain.activateLoadingCursor();
 
 		if (completeWinProductsPanel == null) {
 			completeWinProductsPanel = new CompleteWinProductsDialog();
@@ -120,7 +120,7 @@ public final class ExtraFrameController {
 
 		completeWinProductsPanel.show();
 
-		ConfigedMain.getMainFrame().deactivateLoadingCursor();
+		ConfigedMain.deactivateLoadingCursor();
 	}
 
 	public static void startGroupActionFrame(ConfigedMain configedMain) {

@@ -44,7 +44,7 @@ public class WinProductsRetriever extends SwingWorker<List<String>, Void> {
 		ctx.msg.setVisible(true);
 		ctx.options.setEnabled(false);
 		setWaitCursor(true);
-		ConfigedMain.getMainFrame().activateLoadingCursor();
+		ConfigedMain.activateLoadingCursor();
 		return WinProductUtils.getWinProductsPD(ctx.webDAVClient, "depot/");
 	}
 
@@ -55,7 +55,7 @@ public class WinProductsRetriever extends SwingWorker<List<String>, Void> {
 			ctx.options.setModel(new DefaultComboBoxModel<>(winProducts.toArray(new String[0])));
 			ctx.onDone.run();
 
-			ConfigedMain.getMainFrame().deactivateLoadingCursor();
+			ConfigedMain.deactivateLoadingCursor();
 			setWaitCursor(false);
 			ctx.options.setEnabled(true);
 			ctx.msg.setVisible(false);
