@@ -65,11 +65,12 @@ public final class PersistenceControllerFactory {
 					userDataService);
 
 			if (!hostData.useSSO()) {
-				hostData.useMFA(userDataService.usesMFA());
-				persistenceController.getExecutioner().getHostData().useMFA(hostData.useMFA());
+				HostData connectionHostData = persistenceController.getExecutioner().getHostData();
+				connectionHostData.useMFA(userDataService.usesMFA());
+				normalizeCombinedMFACredentials(connectionHostData);
 				Logging.debug(
 						"PersistenceControllerFactory.getNewPersistenceController() - isMultiFactorAuthenticationEnabled:",
-						hostData.useMFA());
+						connectionHostData.useMFA());
 			}
 
 			ParallelTaskExecutor executor = new ParallelTaskExecutor();
@@ -81,6 +82,22 @@ public final class PersistenceControllerFactory {
 		}
 
 		return staticPersistControl;
+	}
+
+	static void normalizeCombinedMFACredentials(HostData hostData) {
+		if (!hostData.useMFA() || hostData.useSSO() || (hostData.getOtp() != null && !hostData.getOtp().isEmpty())) {
+			return;
+		}
+		String password = hostData.getPassword();
+		if (password == null || password.length() <= 6) {
+			return;
+		}
+		int otpOffset = password.length() - 6;
+		String otp = password.substring(otpOffset);
+		if (OTP_PATTERN.matcher(otp).matches()) {
+			hostData.setPassword(password.substring(0, otpOffset));
+			hostData.setOtp(otp);
+		}
 	}
 
 	public static OpsiServiceNOMPersistenceController getPersistenceController() {
