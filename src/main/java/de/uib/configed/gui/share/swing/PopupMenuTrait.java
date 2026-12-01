@@ -96,10 +96,12 @@ public final class PopupMenuTrait extends JPopupMenu {
 
 			@Override
 			public void popupMenuWillBecomeInvisible(PopupMenuEvent event) {
+				// No specific action needed when the popup menu becomes invisible
 			}
 
 			@Override
 			public void popupMenuCanceled(PopupMenuEvent event) {
+				// No specific action needed when the popup menu is canceled
 			}
 		});
 	}
