@@ -140,8 +140,8 @@ public class UserRolesConfigDataService extends DataService {
 
 	/**
 	 * Determines whether the currently logged-in user is allowed to edit their
-	 * own role in the server configuration, even if the global read-only
-	 * privilege is enabled.
+	 * own role and user configuration in the server configuration, even if the
+	 * global read-only privilege is enabled.
 	 * <p>
 	 * Domain-specific context:
 	 * <ul>
@@ -151,8 +151,8 @@ public class UserRolesConfigDataService extends DataService {
 	 * prevents all data modifications.</li>
 	 * <li>However, if the user has {@code privilege.host.opsiserver.write} set
 	 * to {@code true}, and they are currently viewing the Server Configuration
-	 * and editing their own role, they are allowed to make changes to their own
-	 * role configuration despite being globally read-only.</li>
+	 * and editing their own role or user configuration, they are allowed to
+	 * make changes to that configuration despite being globally read-only.</li>
 	 * </ul>
 	 * <p>
 	 * This method checks whether:
@@ -160,15 +160,16 @@ public class UserRolesConfigDataService extends DataService {
 	 * <li>The current editing target is the Server Configuration view,</li>
 	 * <li>The user has full server write permission
 	 * ({@code opsiserver.write == true}), and</li>
-	 * <li>The role currently selected in the configuration matches the
-	 * logged-in user's own role.</li>
+	 * <li>The user currently selected in the configuration matches the
+	 * logged-in user.</li>
 	 * </ol>
 	 * <p>
-	 * If all conditions are met, the user can edit their own server role.
+	 * If all conditions are met, the user can edit their own server
+	 * configuration.
 	 * </p>
 	 *
 	 * @return {@code true} if the user is allowed to edit their own server
-	 *         role, {@code false} otherwise.
+	 *         configuration, {@code false} otherwise.
 	 */
 	public boolean canEditOwnServerRole() {
 		boolean isViewServerConfiguration = ConfigedMain.getEditingTarget() == EditingTarget.SERVER;
@@ -179,6 +180,11 @@ public class UserRolesConfigDataService extends DataService {
 		boolean isCurrentUserRoleSelected = serverConfiguration != null
 				&& serverConfiguration.isCurrentUserRoleSelected();
 		return isViewServerConfiguration && hasServerFullPermission && isCurrentUserRoleSelected;
+	}
+
+	public boolean canEditOwnUserConfig(String configuredUserName) {
+		String loggedInUserName = dataServices.persistenceController.getExecutioner().getHostData().getUser();
+		return configuredUserName != null && configuredUserName.equals(loggedInUserName) && canEditOwnServerRole();
 	}
 
 	public final void checkConfigurationPD() {
