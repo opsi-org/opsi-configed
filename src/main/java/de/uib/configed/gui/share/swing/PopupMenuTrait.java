@@ -17,9 +17,15 @@ import java.util.function.Supplier;
 import javax.swing.JComponent;
 import javax.swing.JMenuItem;
 import javax.swing.JPopupMenu;
+import javax.swing.JTree;
 import javax.swing.KeyStroke;
+import javax.swing.event.PopupMenuEvent;
+import javax.swing.event.PopupMenuListener;
+import javax.swing.tree.TreePath;
 
+import de.uib.configed.core.domain.permission.UserConfig;
 import de.uib.configed.core.domain.serverdata.PersistenceControllerFactory;
+import de.uib.configed.core.domain.serverdata.dataservice.UserRolesConfigDataService;
 import de.uib.configed.gui.Configed;
 import de.uib.configed.gui.share.PopupMouseListener;
 import de.uib.configed.gui.share.SwingUtils;
@@ -68,6 +74,7 @@ public final class PopupMenuTrait extends JPopupMenu {
 	private JComponent component;
 	private Map<Integer, Runnable> actions;
 	private PopupType popupType;
+	private JMenuItem deleteItem;
 
 	private PopupMenuTrait(JComponent component, Map<Integer, Runnable> actions, PopupType popupType) {
 		this.component = component;
@@ -80,6 +87,23 @@ public final class PopupMenuTrait extends JPopupMenu {
 			item.addActionListener(event -> actions.get(p).run());
 			super.add(item);
 		}
+
+		addPopupMenuListener(new PopupMenuListener() {
+			@Override
+			public void popupMenuWillBecomeVisible(PopupMenuEvent event) {
+				updateDeleteItemEnabled();
+			}
+
+			@Override
+			public void popupMenuWillBecomeInvisible(PopupMenuEvent event) {
+				// No specific action needed when the popup menu becomes invisible
+			}
+
+			@Override
+			public void popupMenuCanceled(PopupMenuEvent event) {
+				// No specific action needed when the popup menu is canceled
+			}
+		});
 	}
 
 	public static JPopupMenu createAndBindJPopupMenu(JComponent component, Map<Integer, Runnable> actions) {
@@ -216,11 +240,39 @@ public final class PopupMenuTrait extends JPopupMenu {
 		}
 
 		Icons.addIntellijIconToMenuItem(item, "remove");
-		item.setEnabled(!PersistenceControllerFactory.getPersistenceController().getDataServices().userRoles
-				.isGlobalReadOnly());
+		item.setEnabled(false);
+		deleteItem = item;
 
 		return item;
 
+	}
+
+	private void updateDeleteItemEnabled() {
+		if (deleteItem == null) {
+			return;
+		}
+
+		UserRolesConfigDataService userRoles = PersistenceControllerFactory.getPersistenceController()
+				.getDataServices().userRoles;
+		boolean canEditOwnUserConfig = popupType == PopupType.USER
+				&& userRoles.canEditOwnUserConfig(getSelectedUserName());
+		deleteItem.setEnabled(
+				userRoles.hasServerFullPermissionPD() && (!userRoles.isGlobalReadOnly() || canEditOwnUserConfig));
+	}
+
+	private String getSelectedUserName() {
+		if (!(component instanceof JTree tree)) {
+			return null;
+		}
+
+		TreePath path = tree.getSelectionPath();
+		if (path == null || path.getPathCount() != 3
+				|| !UserConfig.CONFIGKEY_STR_USER.equals(path.getPathComponent(1).toString())) {
+			return null;
+		}
+
+		String userConfigKey = path.getPathComponent(1) + "." + path.getPathComponent(2);
+		return UserConfig.getUserFromKey(userConfigKey);
 	}
 
 	private JMenuItem addItemAdd() {
@@ -243,8 +295,9 @@ public final class PopupMenuTrait extends JPopupMenu {
 		}
 
 		Icons.addIntellijIconToMenuItem(item, "add");
-		item.setEnabled(!PersistenceControllerFactory.getPersistenceController().getDataServices().userRoles
-				.isGlobalReadOnly());
+		UserRolesConfigDataService userRoles = PersistenceControllerFactory.getPersistenceController()
+				.getDataServices().userRoles;
+		item.setEnabled(userRoles.hasServerFullPermissionPD() && !userRoles.isGlobalReadOnly());
 		return item;
 	}
 }
