@@ -298,7 +298,7 @@ public class PanelProductSettings extends AbstractConfigurationTab {
 	}
 
 	private void reloadAction() {
-		ConfigedMain.getMainFrame().activateLoadingCursor();
+		ConfigedMain.activateLoadingCursor();
 
 		persistenceController.reloadData(ReloadEvent.PRODUCT_DATA_RELOAD.toString());
 
@@ -306,7 +306,7 @@ public class PanelProductSettings extends AbstractConfigurationTab {
 		ConfigedMain.getMainFrame().getMainPanelManager().getClientConfiguration().stateChanged(null);
 		ChangedDataManager.setDataChanged(false);
 
-		ConfigedMain.getMainFrame().deactivateLoadingCursor();
+		ConfigedMain.deactivateLoadingCursor();
 	}
 
 	private void saveAndExecuteAction() {

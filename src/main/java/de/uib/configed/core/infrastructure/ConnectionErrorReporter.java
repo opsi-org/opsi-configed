@@ -8,6 +8,7 @@ package de.uib.configed.core.infrastructure;
 
 import java.awt.event.ActionEvent;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.BooleanSupplier;
 
 import javax.swing.JButton;
 import javax.swing.JDialog;
@@ -36,9 +37,11 @@ public final class ConnectionErrorReporter {
 	private static ConnectionErrorReporter instance;
 	private static final AtomicBoolean dialogOpened = new AtomicBoolean(false);
 	private ConnectionState conStat;
+	private final BooleanSupplier generalErrorsAllowed;
 
-	private ConnectionErrorReporter(ConnectionState conStat) {
+	private ConnectionErrorReporter(ConnectionState conStat, BooleanSupplier generalErrorsAllowed) {
 		this.conStat = conStat;
+		this.generalErrorsAllowed = generalErrorsAllowed;
 	}
 
 	/**
@@ -52,7 +55,12 @@ public final class ConnectionErrorReporter {
 	 * @return new instance of {@link ConnectionErrorReporter}.
 	 */
 	public static synchronized ConnectionErrorReporter getNewInstance(ConnectionState conStat) {
-		instance = new ConnectionErrorReporter(conStat);
+		return getNewInstance(conStat, () -> true);
+	}
+
+	static synchronized ConnectionErrorReporter getNewInstance(ConnectionState conStat,
+			BooleanSupplier generalErrorsAllowed) {
+		instance = new ConnectionErrorReporter(conStat, generalErrorsAllowed);
 		return instance;
 	}
 
@@ -125,6 +133,10 @@ public final class ConnectionErrorReporter {
 
 	private void displayGeneralDialog(String message) {
 		runOnEventDispatchThread(() -> {
+			if (!generalErrorsAllowed.getAsBoolean()) {
+				Logging.debug(this, "Connection error dialog suppressed while MFA recovery is pending");
+				return;
+			}
 			if (!dialogOpened.compareAndSet(false, true)) {
 				return;
 			}
@@ -144,8 +156,6 @@ public final class ConnectionErrorReporter {
 		otpField.setDocument(new SeparatedDocument(new char[] { '0', '1', '2', '3', '4', '5', '6', '7', '8', '9' }, 6,
 				Character.MIN_VALUE, 6, true));
 
-		PersistenceControllerFactory.getPersistenceController().getExecutioner().resetOTPWaiter();
-
 		displayConfirmDialogInEventDispatchThread(
 				new Object[] { Configed.getResourceValue("ConnectionErrorReporter.provideNewTOTP"), otpField },
 				Configed.getResourceValue("ConnectionErrorReporter.enterNewPassword"),
@@ -156,7 +166,6 @@ public final class ConnectionErrorReporter {
 	private static void reconnectOTP(String otp) {
 		if (Messagebus.getInstance() != null) {
 			Messagebus.getInstance().disconnect();
-			Messagebus.getInstance().setReconnecting(false);
 		}
 		PersistenceControllerFactory.getPersistenceController().getExecutioner().setOTP(otp);
 

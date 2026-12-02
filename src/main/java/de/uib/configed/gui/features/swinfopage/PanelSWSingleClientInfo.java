@@ -356,13 +356,13 @@ public class PanelSWSingleClientInfo extends AbstractSingleClientInfoPanel {
 
 	private void reload() {
 		Logging.debug(this, "reload action");
-		ConfigedMain.getMainFrame().activateLoadingCursor();
+		ConfigedMain.activateLoadingCursor();
 		persistenceController.reloadData(ReloadEvent.INSTALLED_SOFTWARE_RELOAD.toString());
 
 		// We can assume that only one client is selected here, because this panel should
 		// only be shown then.
 		updateContent(configedMain.getSelectedClients().getFirst());
-		ConfigedMain.getMainFrame().deactivateLoadingCursor();
+		ConfigedMain.deactivateLoadingCursor();
 	}
 
 	private void floatExternalX() {

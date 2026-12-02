@@ -30,7 +30,7 @@ public class SearchQueryExecutor extends SwingWorker<Collection<String>, Void> {
 	public Collection<String> doInBackground() {
 		ConfigedMain.getMainFrame().activateLoadingPane(
 				Configed.getResourceValue("ClientSelectionDialog.executingSearchQuery") + " " + searchQuery);
-		ConfigedMain.getMainFrame().activateLoadingCursor();
+		ConfigedMain.activateLoadingCursor();
 		Collection<String> result = new HashSet<>();
 		try {
 			result = runnable.call();
@@ -43,7 +43,7 @@ public class SearchQueryExecutor extends SwingWorker<Collection<String>, Void> {
 	@Override
 	public void done() {
 		ConfigedMain.getMainFrame().deactivateLoadingPane();
-		ConfigedMain.getMainFrame().deactivateLoadingCursor();
+		ConfigedMain.deactivateLoadingCursor();
 
 		// because of potential memory problems we switch to
 		// client view

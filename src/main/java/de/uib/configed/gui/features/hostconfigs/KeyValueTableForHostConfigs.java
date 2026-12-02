@@ -69,7 +69,7 @@ public class KeyValueTableForHostConfigs extends KeyValueTable {
 	}
 
 	private void reload() {
-		ConfigedMain.getMainFrame().activateLoadingCursor();
+		ConfigedMain.activateLoadingCursor();
 		TreePath p = tree.getSelectionPath();
 		int row = tree.getRowForPath(p);
 
@@ -84,7 +84,7 @@ public class KeyValueTableForHostConfigs extends KeyValueTable {
 
 		restoreFilter();
 
-		ConfigedMain.getMainFrame().deactivateLoadingCursor();
+		ConfigedMain.deactivateLoadingCursor();
 	}
 
 	public void setActor(Actor actor) {

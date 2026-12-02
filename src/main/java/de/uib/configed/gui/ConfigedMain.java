@@ -99,6 +99,18 @@ public class ConfigedMain {
 		return mainFrame;
 	}
 
+	public static void activateLoadingCursor() {
+		if (mainFrame != null) {
+			mainFrame.activateLoadingCursor();
+		}
+	}
+
+	public static void deactivateLoadingCursor() {
+		if (mainFrame != null) {
+			mainFrame.deactivateLoadingCursor();
+		}
+	}
+
 	public static JFrame getVisibleFrame() {
 		return mainFrame != null ? mainFrame : loginDialog;
 	}

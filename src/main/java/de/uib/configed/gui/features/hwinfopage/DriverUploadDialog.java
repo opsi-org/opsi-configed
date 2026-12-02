@@ -24,9 +24,9 @@ public class DriverUploadDialog {
 
 		this.configedMain = configedMain;
 
-		ConfigedMain.getMainFrame().activateLoadingCursor();
+		ConfigedMain.activateLoadingCursor();
 		panelDriverUpload = new PanelDriverUpload(configedMain);
-		ConfigedMain.getMainFrame().deactivateLoadingCursor();
+		ConfigedMain.deactivateLoadingCursor();
 
 		JOptionPane optionPane = new JOptionPane(panelDriverUpload, JOptionPane.PLAIN_MESSAGE,
 				JOptionPane.OK_CANCEL_OPTION, null,

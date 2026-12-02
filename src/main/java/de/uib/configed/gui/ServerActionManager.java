@@ -263,7 +263,7 @@ public final class ServerActionManager {
 
 		String newClientName = confirmCopyClient(clientToCopy, options);
 		if (newClientName != null) {
-			ConfigedMain.getMainFrame().activateLoadingCursor();
+			ConfigedMain.activateLoadingCursor();
 			boolean proceed = true;
 			if (newClientName.isEmpty()) {
 				proceed = false;
@@ -290,7 +290,7 @@ public final class ServerActionManager {
 				configedMain.activateGroup(false, selectedGroup);
 				configedMain.setClients(Set.of(newClientNameWithDomain));
 			}
-			ConfigedMain.getMainFrame().deactivateLoadingCursor();
+			ConfigedMain.deactivateLoadingCursor();
 		}
 	}
 
@@ -383,7 +383,7 @@ public final class ServerActionManager {
 			return;
 		}
 
-		ConfigedMain.getMainFrame().activateLoadingCursor();
+		ConfigedMain.activateLoadingCursor();
 
 		if (resetLocalbootProducts) {
 			persistenceController.getDataServices().product.resetProducts(configedMain.getSelectedClients(),
@@ -399,7 +399,7 @@ public final class ServerActionManager {
 
 		ConfigedMain.getMainFrame().getMainPanelManager().getClientConfiguration().updateProductTab();
 
-		ConfigedMain.getMainFrame().deactivateLoadingCursor();
+		ConfigedMain.deactivateLoadingCursor();
 	}
 
 	private static String getConfirmInfoMessage(boolean resetLocalbootProducts, boolean resetNetbootProducts) {

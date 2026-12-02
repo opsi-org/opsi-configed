@@ -14,6 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
@@ -416,21 +417,23 @@ public class ProductDataService extends DataService {
 
 	// map with key productId
 	public Map<String, List<String>> getPossibleActionsPD(String depotId) {
-		Logging.debug(this, "getPossibleActions depot irregular ", !dataServices.depot.getDepot().equals(depotId));
+		Logging.debug(this, "getPossibleActions depot irregular ",
+				!Objects.equals(dataServices.depot.getDepot(), depotId));
 		checkProductGlobalInfosPD(depotId);
 		return dataServices.cacheManager.getCachedData(CacheIdentifier.POSSIBLE_ACTIONS, Map.class);
 	}
 
 	public void checkProductGlobalInfosPD(String depotId) {
+		String currentDepot = dataServices.depot.getDepot();
 		if (dataServices.cacheManager
 				.isDataCached(List.of(CacheIdentifier.PRODUCT_GLOBAL_INFOS, CacheIdentifier.POSSIBLE_ACTIONS))
-				&& dataServices.depot.getDepot() != null && dataServices.depot.getDepot().equals(depotId)) {
+				&& currentDepot != null && currentDepot.equals(depotId)) {
 			return;
 		}
 
 		Logging.info(this, "checkProductGlobalInfos for Depot ", depotId);
-		if (!dataServices.depot.getDepot().equals(depotId)) {
-			Logging.warning(this, "depot irregular, preset ", dataServices.depot.getDepot());
+		if (!Objects.equals(currentDepot, depotId)) {
+			Logging.warning(this, "depot irregular, preset ", currentDepot);
 		}
 		if (depotId == null || depotId.isEmpty()) {
 			Logging.notice(this, "checkProductGlobalInfos called for no depot");

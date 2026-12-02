@@ -26,7 +26,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Pattern;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.InflaterInputStream;
@@ -75,11 +75,11 @@ public class ServerFacade extends AbstractPOJOExecutioner {
 	private static final int DEFAULT_JSON_ID = 1;
 
 	private static OpsiServerVersionRetriever versionRetriever;
-	private CountDownLatch otpWaiter;
+	private final AtomicBoolean mfaRecoveryPending = new AtomicBoolean();
 
 	private HostData hostData = new HostData();
 
-	private String sessionId;
+	private volatile String sessionId;
 	private String hostWithoutPort;
 	private int portHTTPS = Globals.DEFAULT_PORT;
 	private boolean useSAML;
@@ -162,6 +162,7 @@ public class ServerFacade extends AbstractPOJOExecutioner {
 		}
 		URL url = makeURL("/auth/session_id");
 		ConnectionHandler handler = new ConnectionHandler(url, requestProperties, false);
+		handler.setPreflightErrorHandler(this::handlePreflightError);
 		HttpsURLConnection connection = handler.establishInsecureConnection(true, timeout);
 		setConnectionState(handler.getConnectionState());
 		if (connection == null || handler.getConnectionState().getState() == ConnectionState.NOT_CONNECTED) {
@@ -178,8 +179,10 @@ public class ServerFacade extends AbstractPOJOExecutioner {
 			result = authMethods.contains("saml");
 		} catch (IOException ex) {
 			Logging.error(this, ex, "Exception while trying to get headers");
+		} finally {
+			connection.disconnect();
+			System.setProperty("sun.net.client.defaultConnectTimeout", Globals.DEFAULT_TIMEOUT + "");
 		}
-		System.setProperty("sun.net.client.defaultConnectTimeout", Globals.DEFAULT_TIMEOUT + "");
 		return result;
 	}
 
@@ -295,10 +298,10 @@ public class ServerFacade extends AbstractPOJOExecutioner {
 
 	private Map<String, String> produceGeneralRequestProperties(byte[] data) {
 		Map<String, String> requestProperties = new HashMap<>();
-		if (!useSAML) {
-			String authorization = Base64.getEncoder()
-					.encodeToString((hostData.getUser() + ":" + hostData.getPassword() + hostData.getOtp())
-							.getBytes(StandardCharsets.UTF_8));
+		String currentSessionId = sessionId;
+		if (!useSAML && (currentSessionId == null || !hostData.useMFA())) {
+			String authorization = Base64.getEncoder().encodeToString((hostData.getUser() + ":" + hostData.getPassword()
+					+ (hostData.getOtp() == null ? "" : hostData.getOtp())).getBytes(StandardCharsets.UTF_8));
 			requestProperties.put("Authorization", "Basic " + authorization);
 		}
 
@@ -315,8 +318,9 @@ public class ServerFacade extends AbstractPOJOExecutioner {
 			requestProperties.put("Content-Encoding", "lz4");
 		}
 
-		if (sessionId != null) {
-			requestProperties.put("Cookie", sessionId.contains("=") ? sessionId : ("opsiconfd-session=" + sessionId));
+		if (currentSessionId != null) {
+			requestProperties.put("Cookie",
+					currentSessionId.contains("=") ? currentSessionId : ("opsiconfd-session=" + currentSessionId));
 		}
 
 		return requestProperties;
@@ -374,11 +378,32 @@ public class ServerFacade extends AbstractPOJOExecutioner {
 	}
 
 	public boolean testConnection(boolean notifyUserOfErrors) {
+		if (isMFARecoveryPending()) {
+			Logging.debug(this, "Connection test paused while waiting for a new OTP");
+			return false;
+		}
 		ConnectionHandler handler = new ConnectionHandler(makeURL(), produceGeneralRequestProperties(new byte[0]),
-				notifyUserOfErrors);
+				notifyUserOfErrors, () -> !isMFARecoveryPending());
 		handler.setRequestMethod(RequestMethod.HEAD);
-		handler.establishConnection(false);
-		return handler.getConnectionState().getState() == ConnectionState.CONNECTED;
+		HttpsURLConnection connection = establishConnection(handler, false);
+		if (connection == null) {
+			return false;
+		}
+		boolean connected = false;
+		try {
+			handleResponseCode(connection);
+			connected = !isMFARecoveryPending() && getConnectionState().getState() == ConnectionState.CONNECTED;
+			if (connected) {
+				retrieveSessionIDFromResponse(connection);
+				ParallelTaskExecutor.allowNewTasks(true);
+			}
+		} catch (IOException ex) {
+			Logging.warning(this, ex, "Exception while testing connection");
+			setConnectionState(new ConnectionState(ConnectionState.NOT_CONNECTED, ex.toString()));
+		} finally {
+			connection.disconnect();
+		}
+		return connected;
 	}
 
 	/**
@@ -396,25 +421,24 @@ public class ServerFacade extends AbstractPOJOExecutioner {
 	public Map<String, Object> retrieveResponse(RPCMethodName methodname, Object[] parameters) {
 		Logging.info(this, "retrieveResponse started");
 
-		if ((hostData.getOtp() == null && hostData.useMFA()) || !ParallelTaskExecutor.isNewTasksAllowed()) {
-			if (getConnectionState().getState() == ConnectionState.NOT_CONNECTED && testConnection(false)) {
-				ParallelTaskExecutor.allowNewTasks(true);
-			} else {
-				return Map.of();
-			}
+		if (!isRPCAllowed()) {
+			Logging.debug(this, "RPC request skipped while disconnected or connection recovery is pending");
+			return Map.of();
 		}
 
 		TimeCheck timeCheck = new TimeCheck(this, "retrieveResponse " + methodname);
 		timeCheck.start();
 
 		ConnectionHandler handler = new ConnectionHandler(makeURL(),
-				produceGeneralRequestProperties(produceMessagePack(methodname, parameters)));
-		HttpsURLConnection connection = handler.establishConnection(true);
-		setConnectionState(handler.getConnectionState());
-		sendPostRequest(connection, methodname, parameters);
-
+				produceGeneralRequestProperties(produceMessagePack(methodname, parameters)), true,
+				() -> !isMFARecoveryPending());
+		HttpsURLConnection connection = establishConnection(handler, true);
 		if (connection == null) {
 			return null;
+		}
+		if (!isRPCAllowed() || !sendPostRequest(connection, methodname, parameters)) {
+			connection.disconnect();
+			return Map.of();
 		}
 
 		Logging.info(this, "connection cipher suite ", (connection).getCipherSuite());
@@ -428,6 +452,10 @@ public class ServerFacade extends AbstractPOJOExecutioner {
 	}
 
 	private Map<String, Object> retrieveResponse(HttpsURLConnection connection) {
+		if (isMFARecoveryPending()) {
+			connection.disconnect();
+			return Map.of();
+		}
 		if (getConnectionState().getState() == ConnectionState.STARTED_CONNECTING
 				|| getConnectionState().getState() == ConnectionState.CONNECTED) {
 			try {
@@ -443,12 +471,9 @@ public class ServerFacade extends AbstractPOJOExecutioner {
 				} else {
 					Logging.warning(this, "Encountered unhandled connection state: ", getConnectionState());
 				}
-			} catch (SocketTimeoutException ste) {
-				Logging.warning(ste, "Timeout exception reached, we have a set timeout of",
-						System.getProperty("sun.net.client.defaultConnectTimeout"), "ms");
-				setConnectionState(new ConnectionState(ConnectionState.TIMEOUT));
 			} catch (IOException ex) {
-				Logging.error(this, ex, "Exception while data reading");
+				handleCommunicationFailure(ex);
+				connection.disconnect();
 			}
 		}
 
@@ -463,28 +488,33 @@ public class ServerFacade extends AbstractPOJOExecutioner {
 	public Map<String, Object> retrieveResponse(URL url, RequestMethod requestMethod,
 			Map<String, String> requestProperties, Map<String, Object> json, String resultkey,
 			Map<String, Object> responseHeader) {
+		if (isMFARecoveryPending()) {
+			Logging.debug(this, "HTTP request paused while waiting for a new OTP");
+			return Map.of();
+		}
 		Logging.info(this, "retrieveResponse started ", url, " ", requestMethod.toString(), " ", requestProperties, " ",
 				json, " ", resultkey, " ", responseHeader);
 
 		TimeCheck timeCheck = new TimeCheck(this, "retrieveResponse " + url);
 		timeCheck.start();
 
-		ConnectionHandler handler = new ConnectionHandler(url, requestProperties);
+		ConnectionHandler handler = new ConnectionHandler(url, requestProperties, true, () -> !isMFARecoveryPending());
 		handler.setRequestMethod(requestMethod);
-		HttpsURLConnection connection = handler.establishConnection(true);
-		setConnectionState(handler.getConnectionState());
+		HttpsURLConnection connection = establishConnection(handler, true);
 		if (connection == null) {
 			return Map.of();
 		}
 		// sending data
-		if (json != null) {
+		if (json != null && connection.getDoOutput()) {
 			String jsonStr = new JSONObject(json).toString();
 			Logging.debug("send ", requestMethod, "jsonStr ", jsonStr);
 			try (OutputStream writer = getOutputStreamWriterForConnection(connection, jsonStr.length())) {
 				writer.write(jsonStr.getBytes(StandardCharsets.UTF_8));
 				writer.flush();
 			} catch (IOException iox) {
-				Logging.info(this, "exception on writing json request ", iox);
+				handleCommunicationFailure(iox);
+				connection.disconnect();
+				return Map.of();
 			}
 		}
 
@@ -495,25 +525,59 @@ public class ServerFacade extends AbstractPOJOExecutioner {
 		if (getConnectionState().getState() == ConnectionState.CONNECTED) {
 			try {
 				handleResponseCode(connection);
+				if (getConnectionState().getState() == ConnectionState.CONNECTED) {
+					InputStream stream = getInputStreamBasedOnEncoding(connection);
+					Logging.info(this, "guessContentType ", URLConnection.guessContentTypeFromStream(stream));
 
-				InputStream stream = getInputStreamBasedOnEncoding(connection);
-				Logging.info(this, "guessContentType ", URLConnection.guessContentTypeFromStream(stream));
-
-				result = retrieveResponseBasedOnContentTypeToObject(connection.getContentType(), stream, resultkey);
-				addHeaderFieldsToMap(connection, responseHeader);
-				Logging.debug(this, "Connection state after communication: ", getConnectionState());
-			} catch (SocketTimeoutException ste) {
-				Logging.warning(ste, "Timeout exception reached, we have a set timeout of",
-						System.getProperty("sun.net.client.defaultConnectTimeout"), "ms");
-				setConnectionState(new ConnectionState(ConnectionState.TIMEOUT));
+					result = retrieveResponseBasedOnContentTypeToObject(connection.getContentType(), stream, resultkey);
+					addHeaderFieldsToMap(connection, responseHeader);
+					Logging.debug(this, "Connection state after communication: ", getConnectionState());
+				}
 			} catch (IOException ex) {
-				Logging.error(this, ex, "Exception while data reading");
+				handleCommunicationFailure(ex);
+				connection.disconnect();
 			}
 		}
 		timeCheck.stop("retrieveResponse " + (result == null ? "empty result" : "non empty result"));
 		Logging.info(this, "retrieveResponse ready");
 
 		return result;
+	}
+
+	private HttpsURLConnection establishConnection(ConnectionHandler handler, boolean doOutput) {
+		handler.setPreflightErrorHandler(this::handlePreflightError);
+		HttpsURLConnection connection = handler.establishConnection(doOutput);
+		if (isMFARecoveryPending()) {
+			if (connection != null) {
+				connection.disconnect();
+			}
+			return null;
+		}
+		setConnectionState(handler.getConnectionState());
+		return connection;
+	}
+
+	private ConnectionState handlePreflightError(HttpsURLConnection connection) throws IOException {
+		handleResponseCode(connection);
+		return getConnectionState();
+	}
+
+	private boolean isRPCAllowed() {
+		ConnectionState state = getConnectionState();
+		boolean connectionAvailable = state == null || switch (state.getState()) {
+		case ConnectionState.UNDEFINED, ConnectionState.STARTED_CONNECTING, ConnectionState.CONNECTED -> true;
+		default -> false;
+		};
+		return connectionAvailable && !isMFARecoveryPending() && ParallelTaskExecutor.isNewTasksAllowed();
+	}
+
+	private void handleCommunicationFailure(IOException ex) {
+		if (!isMFARecoveryPending()) {
+			int state = ex instanceof SocketTimeoutException ? ConnectionState.TIMEOUT : ConnectionState.NOT_CONNECTED;
+			setConnectionState(new ConnectionState(state, ex.toString()));
+		}
+		ParallelTaskExecutor.cancelAllExecutorsTasks();
+		Logging.warning(this, ex, "Communication with server failed; RPC requests paused until reconnection");
 	}
 
 	private static void addHeaderFieldsToMap(HttpsURLConnection connection, Map<String, Object> responseHeader) {
@@ -526,9 +590,9 @@ public class ServerFacade extends AbstractPOJOExecutioner {
 		}
 	}
 
-	private void sendPostRequest(HttpsURLConnection connection, RPCMethodName methodname, Object[] parameters) {
-		if (connection == null) {
-			return;
+	private boolean sendPostRequest(HttpsURLConnection connection, RPCMethodName methodname, Object[] parameters) {
+		if (connection == null || !connection.getDoOutput()) {
+			return connection != null;
 		}
 
 		byte[] message = produceMessagePack(methodname, parameters);
@@ -538,8 +602,10 @@ public class ServerFacade extends AbstractPOJOExecutioner {
 			writer.flush();
 
 			Logging.debug(this, "(POST) sending: ", methodname);
+			return true;
 		} catch (IOException iox) {
-			Logging.info(this, "exception on writing json request ", iox);
+			handleCommunicationFailure(iox);
+			return false;
 		}
 	}
 
@@ -633,6 +699,10 @@ public class ServerFacade extends AbstractPOJOExecutioner {
 	}
 
 	private void handleResponseCode(HttpsURLConnection connection) throws IOException {
+		if (isMFARecoveryPending()) {
+			connection.disconnect();
+			return;
+		}
 		int responseCode = connection.getResponseCode();
 		String responseMessage = connection.getResponseMessage();
 		Logging.debug(this, "Response ", responseCode, " ", responseMessage);
@@ -643,24 +713,14 @@ public class ServerFacade extends AbstractPOJOExecutioner {
 		} else if (responseCode == HttpURLConnection.HTTP_UNAUTHORIZED) {
 			Logging.debug("Unauthorized: ", sessionId, ", mfa=", hostData.useMFA());
 			if (hostData.useMFA() && ConfigedMain.getMainFrame() != null) {
-				ParallelTaskExecutor.cancelAllExecutorsTasks();
-
-				// Don't initiate Messagebus reconnection, since the connection is restablished once
-				// correct OTP is provided. Otherwise, Messagebus reconnection attempts may block client
-				// IP address and may seem as suspicious activity.
-				Messagebus.getInstance().setReconnecting(true);
-				ConnectionErrorReporter.getInstance().notify("", ConnectionErrorType.MFA_ERROR);
-				setConnectionState(new ConnectionState(ConnectionState.NOT_CONNECTED));
-				if (hostData.getOtp() != null) {
-					Logging.debug(this, "MFA error encountered, we wait for new OTP input");
-					hostData.setOtp(waitForOTPInput());
-				} else {
-					Logging.debug(this, "old OTP was used, we set it to use new OTP");
-					hostData.setOtp(hostData.getOtp());
+				if (beginMFARecovery()) {
+					ConnectionErrorReporter.getInstance().notify("", ConnectionErrorType.MFA_ERROR);
 				}
-				setConnectionState(new ConnectionState(ConnectionState.RETRY_CONNECTION));
 			} else {
 				setConnectionState(new ConnectionState(ConnectionState.ERROR, responseMessage));
+			}
+			if (responseCode >= HttpURLConnection.HTTP_BAD_REQUEST) {
+				connection.disconnect();
 			}
 		} else {
 			ParallelTaskExecutor.cancelAllExecutorsTasks();
@@ -761,38 +821,28 @@ public class ServerFacade extends AbstractPOJOExecutioner {
 		return sessionId;
 	}
 
-	public synchronized void setOTP(String otp) {
+	boolean beginMFARecovery() {
+		if (!mfaRecoveryPending.compareAndSet(false, true)) {
+			return false;
+		}
+		Logging.notice(this, "Session expired; pausing requests until a new OTP is provided");
+		sessionId = null;
+		hostData.setOtp(null);
+		setConnectionState(new ConnectionState(ConnectionState.NOT_CONNECTED));
+		Messagebus messagebus = Messagebus.getInstance();
+		if (messagebus != null) {
+			messagebus.setReconnecting(true);
+		}
+		ParallelTaskExecutor.cancelAllExecutorsTasks();
+		return true;
+	}
+
+	public boolean isMFARecoveryPending() {
+		return mfaRecoveryPending.get();
+	}
+
+	public void setOTP(String otp) {
 		hostData.setOtp(otp);
-		if (otpWaiter != null) {
-			otpWaiter.countDown();
-		}
-	}
-
-	/**
-	 * Resets the OTP wait cycle. Should be called before initiating a new OTP
-	 * input cycle from the MFA dialog.
-	 */
-	public synchronized void resetOTPWaiter() {
-		otpWaiter = new CountDownLatch(1);
-	}
-
-	/**
-	 * Blocks execution until the OTP is provided via
-	 * {@link #setOTP(String otp)}. It is recommended to call this method only
-	 * when MFA is enabled, to wait for user input.
-	 * 
-	 * @return the OTP string provided by the user.
-	 */
-	public synchronized String waitForOTPInput() {
-		try {
-			otpWaiter.await();
-			otpWaiter = null;
-		} catch (InterruptedException e) {
-			Thread.currentThread().interrupt();
-			Logging.error("ConfigedMain waiting for OTP interrupted: " + e.getMessage());
-			return null;
-		}
-		return hostData.getOtp();
 	}
 
 	/**
@@ -808,7 +858,6 @@ public class ServerFacade extends AbstractPOJOExecutioner {
 		wipeSensitiveString(sessionId);
 		sessionId = null;
 
-		otpWaiter = null;
 	}
 
 	/**

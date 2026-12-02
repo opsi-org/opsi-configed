@@ -52,10 +52,10 @@ public class PanelLicensesReconciliation extends MultiTablePanel {
 	@Override
 	public void reset() {
 		if (!CacheManager.getInstance().isDataCached(CacheIdentifier.ROWS_LICENSES_RECONCILIATION)) {
-			ConfigedMain.getMainFrame().activateLoadingCursor();
+			ConfigedMain.activateLoadingCursor();
 			SwingUtilities.invokeLater(() -> {
 				panelReconciliation.reload();
-				ConfigedMain.getMainFrame().deactivateLoadingCursor();
+				ConfigedMain.deactivateLoadingCursor();
 			});
 		} else if (panelReconciliation.getTableModel().getRows().isEmpty()) {
 			panelReconciliation.getTableModel().resetLocally();
