@@ -125,17 +125,23 @@ final class AddClientValidator {
 						Configed.getResourceValue("NewClientDialog.nonBooleanValue.title"),
 						Configed.getResourceValue("NewClientDialog.nonBooleanValue.message")));
 			}
+			if (Boolean.parseBoolean((String) row.get(HostInfo.CLIENT_WAN_CONFIG_KEY))
+					&& Boolean.parseBoolean((String) row.get(HostInfo.CLIENT_SMART_CACHE_KEY))) {
+				return Result.drop(new AddClientEffect.UIEffect.ShowErrorMessage(
+						Configed.getResourceValue("NewClientDialog.wanSmartCacheConflict.title"),
+						Configed.getResourceValue("NewClientDialog.wanSmartCacheConflict.message")));
+			}
 			return Result.success();
 		}
 
 		private static boolean isValidBooleans(Map<String, Object> client) {
-			// Expecting wan at index 10 and shutdownInstall at index 11 as boolean strings
 			return client.size() > 11 && isBoolean((String) client.get(HostInfo.CLIENT_WAN_CONFIG_KEY))
+					&& isBoolean((String) client.get(HostInfo.CLIENT_SMART_CACHE_KEY))
 					&& isBoolean((String) client.get(HostInfo.CLIENT_SHUTDOWN_INSTALL_KEY));
 		}
 
 		private static boolean isBoolean(String bool) {
-			return bool.isEmpty() || bool.equalsIgnoreCase(Boolean.TRUE.toString())
+			return bool == null || bool.isEmpty() || bool.equalsIgnoreCase(Boolean.TRUE.toString())
 					|| bool.equalsIgnoreCase(Boolean.FALSE.toString());
 		}
 	}

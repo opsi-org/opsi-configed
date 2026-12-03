@@ -233,6 +233,7 @@ public class HostInfo {
 		keys.add(CLIENT_IP_ADDRESS_KEY);
 		keys.add(CSV_GROUPS_KEY);
 		keys.add(CLIENT_WAN_CONFIG_KEY);
+		keys.add(CLIENT_SMART_CACHE_KEY);
 		keys.add(CLIENT_SHUTDOWN_INSTALL_KEY);
 		keys.add(HOST_KEY_KEY);
 		keys.add(CSV_NETBOOT_PRODUCT_KEY);
