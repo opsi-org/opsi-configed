@@ -51,6 +51,7 @@ public class ClientInfoPanel extends JPanel {
 	private FlatTriStateCheckBox checkBoxInstallByShutdown;
 	private FlatTriStateCheckBox checkBoxUEFIBoot;
 	private FlatTriStateCheckBox checkBoxWANConfig;
+	private FlatTriStateCheckBox checkBoxSmartCache;
 	private FlatTriStateCheckBox checkBoxHealthCheckActive;
 
 	private JTextField jTextFieldDescription;
@@ -152,6 +153,11 @@ public class ClientInfoPanel extends JPanel {
 		checkBoxWANConfig.addActionListener(event -> wanConfigAction());
 		checkBoxWANConfig.setFocusable(false);
 
+		checkBoxSmartCache = new FlatTriStateCheckBox(Configed.getResourceValue("NewClientDialog.smartCache"));
+		checkBoxSmartCache.setAllowIndeterminate(false);
+		checkBoxSmartCache.addActionListener(event -> smartCacheAction());
+		checkBoxSmartCache.setFocusable(false);
+
 		checkBoxHealthCheckActive = new FlatTriStateCheckBox(
 				Configed.getResourceValue("NewClientDialog.healthCheckActive"));
 		checkBoxHealthCheckActive.setAllowIndeterminate(false);
@@ -245,6 +251,8 @@ public class ClientInfoPanel extends JPanel {
 		add(checkBoxUEFIBoot);
 
 		add(checkBoxWANConfig);
+
+		add(checkBoxSmartCache);
 
 		add(checkBoxHealthCheckActive, "split 2, gapright " + GAP);
 		add(openHealthCheckSettingsDialogButton, "width pref!, wrap");
@@ -357,6 +365,11 @@ public class ClientInfoPanel extends JPanel {
 		changeData(() -> checkBoxWANConfig.setChecked(value));
 	}
 
+	public void setSmartCache(Boolean value) {
+		Logging.info(this, "setSmartCache ", value);
+		changeData(() -> checkBoxSmartCache.setChecked(value));
+	}
+
 	public void setShutdownInstall(Boolean value) {
 		Logging.info(this, "setShutdownInstall ", value);
 		changeData(() -> checkBoxInstallByShutdown.setChecked(value));
@@ -374,18 +387,47 @@ public class ClientInfoPanel extends JPanel {
 	public void updateClientCheckboxText() {
 		if (persistenceController.getDataServices().module.isOpsiModuleActive(OpsiModule.VPN)) {
 			checkBoxWANConfig.setText(Configed.getResourceValue("NewClientDialog.wanConfig"));
+			checkBoxSmartCache.setText(Configed.getResourceValue("NewClientDialog.smartCache"));
 		} else {
 			checkBoxWANConfig.setText(Configed.getResourceValue("NewClientDialog.wan_not_activated"));
 			checkBoxWANConfig.setEnabled(false);
+			checkBoxSmartCache.setText(Configed.getResourceValue("NewClientDialog.smartCache_not_activated"));
+			checkBoxSmartCache.setEnabled(false);
 		}
 	}
 
 	private void wanConfigAction() {
 		Logging.info(this, "actionPerformed on cbWANConfig");
 
+		boolean disableSmartCache = checkBoxWANConfig.isSelected() && checkBoxSmartCache.isSelected();
+		if (disableSmartCache) {
+			changeData(() -> checkBoxSmartCache.setChecked(false));
+		}
+
 		for (String client : configedMain.getSelectedClients()) {
 			Map<String, String> changedClientInfo = getChangedClientInfoFor(client);
 			changedClientInfo.put(HostInfo.CLIENT_WAN_CONFIG_KEY, Boolean.toString(checkBoxWANConfig.isSelected()));
+			if (checkBoxWANConfig.isSelected()) {
+				changedClientInfo.put(HostInfo.CLIENT_SMART_CACHE_KEY, Boolean.FALSE.toString());
+			}
+			ChangedDataManager.getClientInfoDataChangedKeeper().dataHaveChanged(changedClientInfos);
+		}
+	}
+
+	private void smartCacheAction() {
+		Logging.info(this, "actionPerformed on cbSmartCache");
+
+		if (checkBoxSmartCache.isSelected()) {
+			changeData(() -> checkBoxWANConfig.setChecked(false));
+		}
+
+		for (String client : configedMain.getSelectedClients()) {
+			Map<String, String> changedClientInfo = getChangedClientInfoFor(client);
+			changedClientInfo.put(HostInfo.CLIENT_SMART_CACHE_KEY,
+					Boolean.toString(checkBoxSmartCache.isSelected()));
+			if (checkBoxSmartCache.isSelected()) {
+				changedClientInfo.put(HostInfo.CLIENT_WAN_CONFIG_KEY, Boolean.FALSE.toString());
+			}
 			ChangedDataManager.getClientInfoDataChangedKeeper().dataHaveChanged(changedClientInfos);
 		}
 	}
@@ -448,6 +490,8 @@ public class ClientInfoPanel extends JPanel {
 		ipAddressField.setEditable(writingAllowed);
 
 		checkBoxWANConfig.setEnabled(writingAllowed && !clientSelectionEmpty
+				&& persistenceController.getDataServices().module.isOpsiModuleActive(OpsiModule.VPN));
+		checkBoxSmartCache.setEnabled(writingAllowed && !clientSelectionEmpty
 				&& persistenceController.getDataServices().module.isOpsiModuleActive(OpsiModule.VPN));
 		checkBoxInstallByShutdown.setEnabled(writingAllowed && !clientSelectionEmpty);
 

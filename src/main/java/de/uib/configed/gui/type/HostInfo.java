@@ -38,6 +38,7 @@ public class HostInfo {
 	public static final String HOST_TYPE_KEY = "type";
 	public static final String CLIENT_IP_ADDRESS_KEY = "ipAddress";
 	public static final String CLIENT_WAN_CONFIG_KEY = "wan_vpn";
+	public static final String CLIENT_SMART_CACHE_KEY = "smart_cache";
 	public static final String CLIENT_SHUTDOWN_INSTALL_KEY = "install_on_shutdown";
 	public static final String DEPOT_WORKBENCH_KEY = "workbenchLocalUrl";
 	public static final String DEPOT_WEBDAV_URL = "depotWebdavUrl";
@@ -65,6 +66,7 @@ public class HostInfo {
 
 	public static final String CLIENT_IP_ADDRESS_DISPLAY_FIELD_LABEL = "clientIPAddress";
 	public static final String CLIENT_WAN_CONFIG_DISPLAY_FIELD_LABEL = "WANmode";
+	public static final String CLIENT_SMART_CACHE_DISPLAY_FIELD_LABEL = "smartCache";
 	public static final String CLIENT_SESSION_INFO_DISPLAY_FIELD_LABEL = "clientSessionInfo";
 
 	public static final String CLIENT_CONNECTED_DISPLAY_FIELD_LABEL = "clientConnected";
@@ -81,12 +83,13 @@ public class HostInfo {
 	private static final Set<String> keys = Set.of(DEPOT_OF_CLIENT_KEY, CLIENT_DESCRIPTION_KEY,
 			CLIENT_INVENTORY_NUMBER_KEY, CLIENT_ONE_TIME_PASSWORD_KEY, CLIENT_NOTES_KEY, CLIENT_SYSTEM_UUID_KEY,
 			CLIENT_MAC_ADDRESS_KEY, LAST_SEEN_KEY, CREATED_KEY, HOSTNAME_KEY, HOST_KEY_KEY, HOST_TYPE_KEY,
-			CLIENT_IP_ADDRESS_KEY, CLIENT_WAN_CONFIG_KEY, CLIENT_SHUTDOWN_INSTALL_KEY, CLIENT_OS_KEY,
+			CLIENT_IP_ADDRESS_KEY, CLIENT_WAN_CONFIG_KEY, CLIENT_SMART_CACHE_KEY, CLIENT_SHUTDOWN_INSTALL_KEY,
+			CLIENT_OS_KEY,
 			CLIENT_OS_TYPE_KEY, CLIENT_OS_ARCHITECTURE_KEY, CLIENT_DEVICE_TYPE_KEY, CLIENT_DEVICE_VENDOR_KEY,
 			CLIENT_DEVICE_MODEL_KEY, CLIENT_MONITORING_KEY, UEFI_BOOT_KEY);
 
-	private static final Set<String> booleanKeys = Set.of(CLIENT_WAN_CONFIG_KEY, CLIENT_SHUTDOWN_INSTALL_KEY,
-			CLIENT_MONITORING_KEY, UEFI_BOOT_KEY);
+	private static final Set<String> booleanKeys = Set.of(CLIENT_WAN_CONFIG_KEY, CLIENT_SMART_CACHE_KEY,
+			CLIENT_SHUTDOWN_INSTALL_KEY, CLIENT_MONITORING_KEY, UEFI_BOOT_KEY);
 
 	private static final Set<String> stringKeys = keys.stream().filter(k -> !booleanKeys.contains(k))
 			.collect(Collectors.toSet());
@@ -121,6 +124,7 @@ public class HostInfo {
 			new ColumnDisplayInfo(HostInfo.LAST_SEEN_DISPLAY_FIELD_LABEL,
 					"ConfigedMain.pclistTableModel.clientLastSeen"),
 			new ColumnDisplayInfo(HostInfo.CLIENT_WAN_CONFIG_DISPLAY_FIELD_LABEL, "MainFrame.jMenuShowWanConfig"),
+			new ColumnDisplayInfo(HostInfo.CLIENT_SMART_CACHE_DISPLAY_FIELD_LABEL, "MainFrame.jMenuShowSmartCache"),
 			new ColumnDisplayInfo(HostInfo.CLIENT_IP_ADDRESS_DISPLAY_FIELD_LABEL, "ipAddress"),
 			new ColumnDisplayInfo(HostInfo.CLIENT_SYSTEM_UUID_DISPLAY_FIELD_LABEL,
 					"MainFrame.jMenuShowSystemUUIDColumn"),
@@ -162,6 +166,7 @@ public class HostInfo {
 		displayRowMap.put(LAST_SEEN_DISPLAY_FIELD_LABEL, data.get(LAST_SEEN_KEY));
 
 		displayRowMap.put(CLIENT_WAN_CONFIG_DISPLAY_FIELD_LABEL, data.get(CLIENT_WAN_CONFIG_KEY));
+		displayRowMap.put(CLIENT_SMART_CACHE_DISPLAY_FIELD_LABEL, data.get(CLIENT_SMART_CACHE_KEY));
 		displayRowMap.put(CLIENT_IP_ADDRESS_DISPLAY_FIELD_LABEL, data.get(CLIENT_IP_ADDRESS_KEY));
 		displayRowMap.put(CLIENT_SYSTEM_UUID_DISPLAY_FIELD_LABEL, data.get(CLIENT_SYSTEM_UUID_KEY));
 		displayRowMap.put(CLIENT_MAC_ADDRESS_DISPLAY_FIELD_LABEL, data.get(CLIENT_MAC_ADDRESS_KEY));
@@ -199,6 +204,7 @@ public class HostInfo {
 		unordered.put(HOST_TYPE_KEY, data.get(HOST_TYPE_KEY));
 		unordered.put(CLIENT_IP_ADDRESS_KEY, data.get(CLIENT_IP_ADDRESS_KEY));
 		unordered.put(CLIENT_WAN_CONFIG_KEY, data.get(CLIENT_WAN_CONFIG_KEY));
+		unordered.put(CLIENT_SMART_CACHE_KEY, data.get(CLIENT_SMART_CACHE_KEY));
 		unordered.put(CLIENT_SHUTDOWN_INSTALL_KEY, data.get(CLIENT_SHUTDOWN_INSTALL_KEY));
 
 		unordered.put(CLIENT_OS_KEY, data.get(CLIENT_OS_KEY));
@@ -254,6 +260,10 @@ public class HostInfo {
 		return (Boolean) data.get(CLIENT_WAN_CONFIG_KEY);
 	}
 
+	public Boolean getSmartCache() {
+		return (Boolean) data.get(CLIENT_SMART_CACHE_KEY);
+	}
+
 	public Boolean getMonitoring() {
 		return (Boolean) data.get(CLIENT_MONITORING_KEY);
 	}
@@ -296,6 +306,7 @@ public class HostInfo {
 
 		// save values which could be mixed
 		Boolean clientWanConfigSave = (Boolean) data.get(CLIENT_WAN_CONFIG_KEY);
+		Boolean clientSmartCacheSave = (Boolean) data.get(CLIENT_SMART_CACHE_KEY);
 		Boolean clientMonitoringSave = (Boolean) data.get(CLIENT_MONITORING_KEY);
 		Boolean clientUefiBootSave = (Boolean) data.get(UEFI_BOOT_KEY);
 		Boolean clientShutdownInstallSave = (Boolean) data.get(CLIENT_SHUTDOWN_INSTALL_KEY);
@@ -307,6 +318,12 @@ public class HostInfo {
 			data.put(CLIENT_WAN_CONFIG_KEY, null);
 		} else {
 			data.put(CLIENT_WAN_CONFIG_KEY, clientWanConfigSave);
+		}
+
+		if (!secondInfo.getSmartCache().equals(clientSmartCacheSave)) {
+			data.put(CLIENT_SMART_CACHE_KEY, null);
+		} else {
+			data.put(CLIENT_SMART_CACHE_KEY, clientSmartCacheSave);
 		}
 
 		if (!secondInfo.getMonitoring().equals(clientMonitoringSave)) {
@@ -350,6 +367,7 @@ public class HostInfo {
 		clientInfoPanel.setClientPlatform((String) data.get(CLIENT_OS_TYPE_KEY));
 		clientInfoPanel.setUefiBoot((Boolean) data.get(UEFI_BOOT_KEY));
 		clientInfoPanel.setWANConfig((Boolean) data.get(CLIENT_WAN_CONFIG_KEY));
+		clientInfoPanel.setSmartCache((Boolean) data.get(CLIENT_SMART_CACHE_KEY));
 		clientInfoPanel.setShutdownInstall((Boolean) data.get(CLIENT_SHUTDOWN_INSTALL_KEY));
 		clientInfoPanel.setOpsiHostKey((String) data.get(HOST_KEY_KEY));
 	}
@@ -466,6 +484,9 @@ public class HostInfo {
 
 		setClientBoolean(clientTablePanel, client, sourceOfChanges, CLIENT_WAN_CONFIG_KEY,
 				CLIENT_WAN_CONFIG_DISPLAY_FIELD_LABEL);
+
+		setClientBoolean(clientTablePanel, client, sourceOfChanges, CLIENT_SMART_CACHE_KEY,
+				CLIENT_SMART_CACHE_DISPLAY_FIELD_LABEL);
 	}
 
 	@Override

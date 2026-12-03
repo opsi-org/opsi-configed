@@ -16,7 +16,8 @@ public sealed interface AddClientMsg permits AddClientMsg.FieldChangeMsg, AddCli
 			permits FieldChangeMsg.ChangeHostname, FieldChangeMsg.ChangeDomain, FieldChangeMsg.ChangeDescription,
 			FieldChangeMsg.ChangeInventory, FieldChangeMsg.ChangeNotes, FieldChangeMsg.ChangeSystemUUID,
 			FieldChangeMsg.ChangeMAC, FieldChangeMsg.ChangeIP, FieldChangeMsg.ChangeGroups, FieldChangeMsg.ChangeDepot,
-			FieldChangeMsg.ChangeNetboot, FieldChangeMsg.ToggleWanSelected, FieldChangeMsg.ToggleShutdownInstall {
+			FieldChangeMsg.ChangeNetboot, FieldChangeMsg.ToggleWanSelected, FieldChangeMsg.ToggleSmartCacheSelected,
+			FieldChangeMsg.ToggleShutdownInstall {
 
 		record ChangeHostname(String value) implements FieldChangeMsg {
 		}
@@ -52,6 +53,9 @@ public sealed interface AddClientMsg permits AddClientMsg.FieldChangeMsg, AddCli
 		}
 
 		record ToggleWanSelected(boolean value) implements FieldChangeMsg {
+		}
+
+		record ToggleSmartCacheSelected(boolean value) implements FieldChangeMsg {
 		}
 
 		record ToggleShutdownInstall(boolean value) implements FieldChangeMsg {
