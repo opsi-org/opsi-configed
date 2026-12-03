@@ -256,6 +256,8 @@ public class PanelProductProperties extends AbstractConfigurationTab {
 							"" + genEditTable.getValueAt(row, columnNames.indexOf("productVersion")),
 							"" + genEditTable.getValueAt(row, columnNames.indexOf("packageVersion")),
 							depotsOfPackage.get(0));
+				} else {
+					infoPane.clearEditing();
 				}
 
 				panelEditProperties.setDepotListData(depotsOfPackage, productEdited);

@@ -69,6 +69,11 @@ public class ProductDataService extends DataService {
 		super(dataServices);
 	}
 
+	public List<Map<String, Object>> getProductIcons(String productId) {
+		return dataServices.exec.getListOfMaps(RPCMethodName.PRODUCT_ICON_GET_OBJECTS, List.of(),
+				Map.of("productId", productId));
+	}
+
 	public Set<String> getAllNetbootProductNames() {
 		return getAllNetbootProductNames(dataServices.depot.getDepot());
 	}

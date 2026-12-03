@@ -37,7 +37,7 @@ public enum RPCMethodName {
 
 	HOST_CONTROL_SAFE_OPSICLIENTD_RPC("hostControlSafe_opsiclientdRpc"),
 
-	PRODUCT_GET_OBJECTS("product_getObjects"),
+	PRODUCT_GET_OBJECTS("product_getObjects"), PRODUCT_ICON_GET_OBJECTS("productIcon_getObjects"),
 
 	PRODUCT_ON_DEPOT_GET_IDENTS("productOnDepot_getIdents"), PRODUCT_ON_DEPOT_GET_OBJECTS("productOnDepot_getObjects"),
 
