@@ -45,6 +45,7 @@ public class AddClientModel {
 	// Options
 	boolean wanEnabled;
 	boolean wanSelected;
+	boolean smartCacheSelected;
 	boolean shutdownInstallSelected;
 
 	// Lists

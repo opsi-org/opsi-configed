@@ -67,6 +67,7 @@ public final class AddClientComponent extends AbstractTeaComponent<AddClientMode
 	private FlatTextField jTextGroupSelection;
 	private JComboBox<String> jComboNetboot;
 	private JCheckBox jCheckWan;
+	private JCheckBox jCheckSmartCache;
 	private JCheckBox jCheckShutdownInstall;
 
 	private ListSelectionDialog groupsSelectionDialog;
@@ -120,6 +121,12 @@ public final class AddClientComponent extends AbstractTeaComponent<AddClientMode
 			jCheckWan.setSelected(model.isWanSelected());
 			jCheckWan.setText(model.isWanEnabled() ? Configed.getResourceValue("NewClientDialog.wanConfig")
 					: Configed.getResourceValue("NewClientDialog.wan_not_activated"));
+		}
+		if (jCheckSmartCache != null) {
+			jCheckSmartCache.setEnabled(model.isWanEnabled());
+			jCheckSmartCache.setSelected(model.isSmartCacheSelected());
+			jCheckSmartCache.setText(model.isWanEnabled() ? Configed.getResourceValue("NewClientDialog.smartCache")
+					: Configed.getResourceValue("NewClientDialog.smartCache_not_activated"));
 		}
 		if (jCheckShutdownInstall != null) {
 			jCheckShutdownInstall.setSelected(model.isShutdownInstallSelected());
@@ -304,6 +311,10 @@ public final class AddClientComponent extends AbstractTeaComponent<AddClientMode
 		jCheckWan.addActionListener(
 				a -> dispatch.accept(new AddClientMsg.FieldChangeMsg.ToggleWanSelected(jCheckWan.isSelected())));
 
+		jCheckSmartCache = new JCheckBox(Configed.getResourceValue("NewClientDialog.smartCache"));
+		jCheckSmartCache.addActionListener(a -> dispatch
+				.accept(new AddClientMsg.FieldChangeMsg.ToggleSmartCacheSelected(jCheckSmartCache.isSelected())));
+
 		jComboDepots = new JComboBox<>();
 		jComboDepots.addActionListener(a -> dispatch
 				.accept(new AddClientMsg.FieldChangeMsg.ChangeDepot((String) jComboDepots.getSelectedItem())));
@@ -326,7 +337,8 @@ public final class AddClientComponent extends AbstractTeaComponent<AddClientMode
 		addPair(panel, jLabelSystemUUID, systemUUIDField);
 		addPair(panel, jLabelMacAddress, macAddressField);
 		addPair(panel, jLabelIpAddress, ipAddressField);
-		addPair(panel, jCheckShutdownInstall, jCheckWan);
+		addPair(panel, jCheckShutdownInstall, jCheckWan, false);
+		panel.add(jCheckSmartCache, "wrap " + Globals.GAP_SIZE);
 		addPair(panel, jLabelDepot, jComboDepots);
 		addPair(panel, labelGroupSelection, jTextGroupSelection);
 		addPair(panel, jLabelNetboot, jComboNetboot, false);

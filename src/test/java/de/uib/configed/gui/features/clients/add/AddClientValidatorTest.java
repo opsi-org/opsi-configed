@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.HashMap;
 import java.util.List;
@@ -47,6 +48,11 @@ class RowValidationTests {
 	}
 
 	@Test
+	void shouldIncludeSmartCacheInCsvFields() {
+		assertTrue(HostInfo.getKeysForCSV().contains(HostInfo.CLIENT_SMART_CACHE_KEY));
+	}
+
+	@Test
 	void shouldReturnDropResult_whenHostnameIsEmpty() {
 		String expectedTitle = Configed.getResourceValue("error");
 		String expectedMessage = Configed.getResourceValue("NewClientDialog.hostnameRules");
@@ -86,6 +92,27 @@ class RowValidationTests {
 						((AddClientEffect.UIEffect.ShowErrorMessage) result.effect()).title()),
 				() -> assertEquals(expectedMessage,
 						((AddClientEffect.UIEffect.ShowErrorMessage) result.effect()).message()));
+	}
+
+	@Test
+	void shouldReturnDropResult_whenWanAndSmartCacheAreBothEnabled() {
+		Map<String, Object> row = map("h", "d", "d", "desc", "inv", "notes", "ip", "uuid", "mac", "nb", "true",
+				"false", "g1,g2", "");
+		row.put(HostInfo.CLIENT_SMART_CACHE_KEY, "true");
+
+		RowValidation.Result result = booleanValidator.validate(row, baseModel());
+
+		assertEquals(RowValidation.ResultType.DROP, result.type());
+		assertEquals(Configed.getResourceValue("NewClientDialog.wanSmartCacheConflict.message"),
+				((AddClientEffect.UIEffect.ShowErrorMessage) result.effect()).message());
+	}
+
+	@Test
+	void shouldAllowLegacyCsvRowWithoutSmartCacheField() {
+		Map<String, Object> row = map("h", "d", "d", "desc", "inv", "notes", "ip", "uuid", "mac", "nb", "false",
+				"false", "g1,g2", "");
+
+		assertEquals(RowValidation.ResultType.SUCCESS, booleanValidator.validate(row, baseModel()).type());
 	}
 
 	@Test

@@ -53,7 +53,10 @@ final class AddClientUpdate {
 		case AddClientMsg.FieldChangeMsg.ChangeNetboot(String v) -> UpdateResult
 				.noEffect(model.withSelectedNetbootProduct(v));
 		case AddClientMsg.FieldChangeMsg.ToggleWanSelected(boolean b) -> UpdateResult
-				.noEffect(model.withWanSelected(b));
+				.noEffect(b ? model.withWanSelected(true).withSmartCacheSelected(false) : model.withWanSelected(false));
+		case AddClientMsg.FieldChangeMsg.ToggleSmartCacheSelected(boolean b) -> UpdateResult
+				.noEffect(b ? model.withSmartCacheSelected(true).withWanSelected(false)
+						: model.withSmartCacheSelected(false));
 		case AddClientMsg.FieldChangeMsg.ToggleShutdownInstall(boolean b) -> UpdateResult
 				.noEffect(model.withShutdownInstallSelected(b));
 		};
@@ -116,6 +119,7 @@ final class AddClientUpdate {
 		row.put(HostInfo.CLIENT_IP_ADDRESS_KEY, model.getIpAddress());
 		row.put(HostInfo.CSV_GROUPS_KEY, model.getGroups());
 		row.put(HostInfo.CLIENT_WAN_CONFIG_KEY, Boolean.toString(model.isWanSelected()));
+		row.put(HostInfo.CLIENT_SMART_CACHE_KEY, Boolean.toString(model.isSmartCacheSelected()));
 		row.put(HostInfo.CLIENT_SHUTDOWN_INSTALL_KEY, Boolean.toString(model.isShutdownInstallSelected()));
 		row.put(HostInfo.HOST_KEY_KEY, "");
 		row.put(HostInfo.CSV_NETBOOT_PRODUCT_KEY, model.getSelectedNetbootProduct());

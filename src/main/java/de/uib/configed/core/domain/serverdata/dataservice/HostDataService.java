@@ -79,6 +79,7 @@ public class HostDataService extends DataService {
 			List<String> groups = (List<String>) client.get(HostInfo.CSV_GROUPS_KEY);
 
 			boolean wanConfig = Boolean.parseBoolean((String) client.get(HostInfo.CLIENT_WAN_CONFIG_KEY));
+			boolean smartCache = Boolean.parseBoolean((String) client.get(HostInfo.CLIENT_SMART_CACHE_KEY));
 			boolean shutdownInstall = Boolean.parseBoolean((String) client.get(HostInfo.CLIENT_SHUTDOWN_INSTALL_KEY));
 
 			// A blank/empty string is an illegal opsi-host-key so we need to replace it with null
@@ -103,6 +104,7 @@ public class HostDataService extends DataService {
 			hostItem.put(HostInfo.HOST_KEY_KEY, opsiHostKey);
 			hostItem.put(HostInfo.CLIENT_SHUTDOWN_INSTALL_KEY, shutdownInstall);
 			hostItem.put(HostInfo.CLIENT_WAN_CONFIG_KEY, wanConfig);
+			hostItem.put(HostInfo.CLIENT_SMART_CACHE_KEY, smartCache);
 
 			clientsJsonObject.add(hostItem);
 
@@ -413,6 +415,7 @@ public class HostDataService extends DataService {
 			possibleValues.add(HostInfo.CLIENT_CONNECTED_DISPLAY_FIELD_LABEL);
 			possibleValues.add(HostInfo.LAST_SEEN_DISPLAY_FIELD_LABEL);
 			possibleValues.add(HostInfo.CLIENT_WAN_CONFIG_DISPLAY_FIELD_LABEL);
+			possibleValues.add(HostInfo.CLIENT_SMART_CACHE_DISPLAY_FIELD_LABEL);
 			possibleValues.add(HostInfo.CLIENT_IP_ADDRESS_DISPLAY_FIELD_LABEL);
 			possibleValues.add(HostInfo.CLIENT_SYSTEM_UUID_DISPLAY_FIELD_LABEL);
 			possibleValues.add(HostInfo.CLIENT_MAC_ADDRESS_DISPLAY_FIELD_LABEL);

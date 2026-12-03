@@ -87,6 +87,7 @@ public class CopyClient {
 		client.put(HostInfo.CLIENT_IP_ADDRESS_KEY, "");
 		client.put(HostInfo.CSV_GROUPS_KEY, copyGroups ? getAssignedGroupsForClient() : List.of());
 		client.put(HostInfo.CLIENT_WAN_CONFIG_KEY, Boolean.toString(clientToCopy.getWanConfig()));
+		client.put(HostInfo.CLIENT_SMART_CACHE_KEY, Boolean.toString(clientToCopy.getSmartCache()));
 		client.put(HostInfo.CLIENT_SHUTDOWN_INSTALL_KEY, Boolean.toString(clientToCopy.getShutdownInstall()));
 		client.put(HostInfo.HOST_KEY_KEY, "");
 		client.put(HostInfo.CSV_NETBOOT_PRODUCT_KEY, "");
