@@ -9,6 +9,7 @@ package de.uib.configed.gui.features.productpage;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.Font;
+import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 
 import javax.swing.Box;
@@ -175,7 +176,10 @@ public class ProductInfoPane extends JSplitPane {
 		productIconLabel.setHorizontalAlignment(JLabel.CENTER);
 		productHeader.add(productIconLabel, BorderLayout.LINE_START);
 		JPanel productIdPanel = new JPanel(new GridBagLayout());
-		productIdPanel.add(productId);
+		GridBagConstraints constraints = new GridBagConstraints();
+		constraints.weighty = 1;
+		constraints.anchor = GridBagConstraints.NORTH;
+		productIdPanel.add(productId, constraints);
 		productHeader.add(productIdPanel, BorderLayout.CENTER);
 		productHeader.add(Box.createRigidArea(iconArea), BorderLayout.LINE_END);
 		return productHeader;

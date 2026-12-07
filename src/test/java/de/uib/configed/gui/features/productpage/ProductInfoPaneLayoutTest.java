@@ -41,6 +41,7 @@ class ProductInfoPaneLayoutTest {
 			assertEquals(productId.getPreferredSize().width, productId.getWidth());
 			Point originalPosition = SwingUtilities.convertPoint(productId, 0, 0, header);
 			assertTrue(Math.abs(2 * originalPosition.x + productId.getWidth() - header.getWidth()) <= 1);
+			assertEquals(0, originalPosition.y);
 
 			icon.setIcon(new ImageIcon(new BufferedImage(64, 64, BufferedImage.TYPE_INT_ARGB)));
 			header.doLayout();
