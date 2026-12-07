@@ -59,6 +59,11 @@ class ProductIconLoader {
 
 	static ImageIcon decodeIcon(List<Map<String, Object>> icons, String productId, String productVersion,
 			String packageVersion) throws IOException {
+		return decodeIcon(icons, productId, productVersion, packageVersion, ICON_SIZE);
+	}
+
+	static ImageIcon decodeIcon(List<Map<String, Object>> icons, String productId, String productVersion,
+			String packageVersion, int iconSize) throws IOException {
 		for (Map<String, Object> icon : icons) {
 			if (!Objects.equals(productId, icon.get("productId"))
 					|| !Objects.equals(productVersion, icon.get("productVersion"))
@@ -84,8 +89,8 @@ class ProductIconLoader {
 			if (image == null) {
 				throw new IOException("Invalid product icon image");
 			}
-			double scale = Math.min(1.0, Math.min((double) ICON_SIZE / image.getWidth(),
-					(double) ICON_SIZE / image.getHeight()));
+			double scale = Math.min(1.0, Math.min((double) iconSize / image.getWidth(),
+					(double) iconSize / image.getHeight()));
 			int width = Math.max(1, (int) Math.round(image.getWidth() * scale));
 			int height = Math.max(1, (int) Math.round(image.getHeight() * scale));
 			Image scaled = image.getScaledInstance(width, height, Image.SCALE_SMOOTH);

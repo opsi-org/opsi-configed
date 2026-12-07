@@ -199,7 +199,8 @@ public class PanelProductSettings extends AbstractConfigurationTab {
 		createReport.addActionListener(actionEvent -> createReport());
 		popup.add(createReport);
 
-		ExporterToCSV exportTable = new ExporterToCSV(productTable.getTableViewComponent().getTable());
+		ExporterToCSV exportTable = new ExporterToCSV(productTable.getTableViewComponent().getTable(),
+				Set.of(ProductTableColumnFactory.PRODUCT_ICON_COLUMN));
 		exportTable.addMenuItemsTo(popup);
 
 		JMenu jMenuVisibleColumns = new JMenu(Configed.getResourceValue("ConfigedMain.columnVisibility"));

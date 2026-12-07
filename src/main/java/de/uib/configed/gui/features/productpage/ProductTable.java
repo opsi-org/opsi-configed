@@ -17,6 +17,7 @@ import java.util.Set;
 import java.util.function.Supplier;
 
 import javax.swing.JComponent;
+import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.ListSelectionModel;
 import javax.swing.tree.DefaultMutableTreeNode;
@@ -60,6 +61,7 @@ public class ProductTable {
 
 	private ProductOptionsComboBoxModeller comboBoxModeller;
 	private ProductTableExtractor extractor;
+	private ProductTableIcons productTableIcons;
 
 	private OpsiServiceNOMPersistenceController persistenceController = PersistenceControllerFactory
 			.getPersistenceController();
@@ -95,6 +97,10 @@ public class ProductTable {
 
 		tableViewComponent = new GenericTableViewComponent(model, sideEffectStrategy, popupMouseListenerSupplier);
 		component = tableViewComponent.initUI();
+		JTable table = tableViewComponent.getTable();
+		table.setRowHeight(Math.max(table.getRowHeight(), ProductTableIcons.ICON_SIZE + 4));
+		productTableIcons = new ProductTableIcons(table, ((JScrollPane) component).getViewport(),
+				persistenceController.getDataServices().product::getProductIcons);
 
 		this.extractor = new ProductTableExtractor(tableViewComponent);
 
@@ -323,6 +329,10 @@ public class ProductTable {
 		return tableViewComponent;
 	}
 
+	ProductTableIcons getProductTableIcons() {
+		return productTableIcons;
+	}
+
 	public JComponent getComponent() {
 		return component;
 	}
@@ -332,6 +342,7 @@ public class ProductTable {
 			Map<String, Map<String, Object>> globalProductInfos,
 			Map<String, Map<String, Map<String, String>>> changedProductStates,
 			Map<String, List<String>> possibleActions) {
+		productTableIcons.setProducts(globalProductInfos);
 		engine.initialize(selectedClients, productNames, statesAndActions, globalProductInfos, changedProductStates,
 				possibleActions);
 		comboBoxModeller.setPossibleActions(possibleActions);
