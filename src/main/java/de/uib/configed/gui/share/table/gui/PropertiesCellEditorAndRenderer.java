@@ -34,7 +34,9 @@ import de.uib.configed.core.domain.serverdata.dataservice.UserRolesConfigDataSer
 import de.uib.configed.core.infrastructure.POJOReMapper;
 import de.uib.configed.gui.Configed;
 import de.uib.configed.gui.ConfigedMain;
+import de.uib.configed.gui.Globals;
 import de.uib.configed.gui.ListSelectionDialog;
+import de.uib.configed.gui.data.ListMerger;
 import de.uib.configed.gui.share.DialogUtils;
 import de.uib.configed.gui.share.table.DefaultListModelProducer;
 import de.uib.configed.gui.type.ConfigOption;
@@ -73,7 +75,7 @@ public class PropertiesCellEditorAndRenderer extends AbstractCellEditor implemen
 
 		// The components for the renderer
 		rendererCheckBox = new FlatTriStateCheckBox();
-		rendererCheckBox.setAllowIndeterminate(false);
+		rendererCheckBox.setAllowIndeterminate(true);
 
 		rendererLabel = new JLabel();
 		rendererLabel.setOpaque(true);
@@ -274,10 +276,18 @@ public class PropertiesCellEditorAndRenderer extends AbstractCellEditor implemen
 	public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus,
 			int row, int column) {
 		String key = (String) table.getValueAt(row, 0);
+		ConfigOption option = modelProducer.getListCellOptions(key);
+		boolean isBoolean = option != null && option.getType() == TYPE.BOOL_CONFIG;
 
 		Component result;
-		if (modelProducer.getListCellOptions(key) == null
-				|| modelProducer.getListCellOptions(key).getType() != TYPE.BOOL_CONFIG) {
+		String mixedValueLabel = getMixedValueLabel(value);
+		if (mixedValueLabel != null && isBoolean) {
+			rendererCheckBox.setIndeterminate(true);
+			result = rendererCheckBox;
+		} else if (mixedValueLabel != null) {
+			rendererLabel.setText(mixedValueLabel);
+			result = rendererLabel;
+		} else if (!isBoolean) {
 			rendererLabel.setText(formatList(value));
 
 			result = rendererLabel;
@@ -286,6 +296,7 @@ public class PropertiesCellEditorAndRenderer extends AbstractCellEditor implemen
 			if (((List<?>) value).isEmpty()) {
 				rendererCheckBox.setIndeterminate(true);
 			} else {
+				rendererCheckBox.setIndeterminate(false);
 				rendererCheckBox.setChecked(resolveBooleanState(value, key));
 			}
 
@@ -293,6 +304,9 @@ public class PropertiesCellEditorAndRenderer extends AbstractCellEditor implemen
 		}
 
 		ColorTableCellRenderer.colorize(result, isSelected, row, column);
+		if (mixedValueLabel != null) {
+			result.setForeground(Globals.PRODUCT_STATUS_MIXED_COLOR);
+		}
 
 		return result;
 	}
@@ -338,7 +352,17 @@ public class PropertiesCellEditorAndRenderer extends AbstractCellEditor implemen
 		}
 	}
 
+	public static String getMixedValueLabel(Object value) {
+		return value instanceof ListMerger listMerger && !listMerger.hasCommonValue() ? Globals.CONFLICT_STATE_STRING
+				: null;
+	}
+
 	public static String formatList(Object value) {
+		String mixedValueLabel = getMixedValueLabel(value);
+		if (mixedValueLabel != null) {
+			return mixedValueLabel;
+		}
+
 		StringBuilder result = new StringBuilder();
 		if (value == null) {
 			return result.toString();

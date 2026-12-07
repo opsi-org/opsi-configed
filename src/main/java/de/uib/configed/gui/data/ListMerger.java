@@ -17,10 +17,6 @@ public class ListMerger extends ArrayList<Object> {
 
 	private boolean havingCommonValue;
 
-	// prevents correct recognition
-
-	// building the merger:
-
 	private List<?> listValue;
 
 	public ListMerger(List<?> list) {
@@ -31,6 +27,12 @@ public class ListMerger extends ArrayList<Object> {
 
 	public void setHavingNoCommonValue() {
 		havingCommonValue = false;
+		listValue = List.of();
+		clear();
+	}
+
+	public boolean hasCommonValue() {
+		return havingCommonValue;
 	}
 
 	private static boolean equals(List<?> list1, List<?> list2) {
@@ -47,8 +49,7 @@ public class ListMerger extends ArrayList<Object> {
 
 	public ListMerger merge(List<?> listToMergeIn) {
 		if (havingCommonValue && !equals(listValue, listToMergeIn)) {
-			havingCommonValue = false;
-			listValue = NO_COMMON_VALUE;
+			setHavingNoCommonValue();
 		}
 
 		if (!havingCommonValue) {
