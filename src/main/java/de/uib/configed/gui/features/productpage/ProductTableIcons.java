@@ -6,6 +6,7 @@
 
 package de.uib.configed.gui.features.productpage;
 
+import java.awt.Component;
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.event.ComponentAdapter;
@@ -20,31 +21,52 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.IntFunction;
 
 import javax.swing.ImageIcon;
 import javax.swing.JTable;
 import javax.swing.JViewport;
 import javax.swing.RowSorter;
+import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.event.RowSorterListener;
 
 import de.uib.configed.core.domain.productstate.ProductState;
 import de.uib.configed.gui.share.SwingUtils;
+import de.uib.configed.gui.share.table.gui.ColorTableCellRenderer;
 import de.uib.configed.share.logging.Logging;
 
 class ProductTableIcons {
 	static final int ICON_SIZE = 16;
 	private static final int MAX_REQUESTS = 4;
 
-	private record ProductKey(String id, String productVersion, String packageVersion) {
+	record ProductKey(String id, String productVersion, String packageVersion) {
 	}
 
 	private record Request(ProductKey product, long generation) {
 	}
 
+	static class Renderer extends ColorTableCellRenderer {
+		private final IntFunction<ImageIcon> iconAt;
+
+		Renderer(IntFunction<ImageIcon> iconAt) {
+			this.iconAt = iconAt;
+			setHorizontalAlignment(SwingConstants.CENTER);
+		}
+
+		@Override
+		public Component getTableCellRendererComponent(JTable table, Object value, boolean selected, boolean focused,
+				int row, int column) {
+			super.getTableCellRendererComponent(table, null, selected, focused, row, column);
+			setIcon(iconAt.apply(row));
+			return this;
+		}
+	}
+
 	private final JTable table;
 	private final JViewport viewport;
 	private final Function<String, List<Map<String, Object>>> fetchIcons;
+	private final IntFunction<ProductKey> rowProduct;
 	private final Map<ProductKey, Optional<ImageIcon>> cache = new HashMap<>();
 	private final Set<Request> pending = new HashSet<>();
 	private final RowSorterListener sorterListener = event -> scheduleVisibleRows();
@@ -53,9 +75,15 @@ class ProductTableIcons {
 	private boolean scheduled;
 
 	ProductTableIcons(JTable table, JViewport viewport, Function<String, List<Map<String, Object>>> fetchIcons) {
+		this(table, viewport, fetchIcons, null);
+	}
+
+	ProductTableIcons(JTable table, JViewport viewport, Function<String, List<Map<String, Object>>> fetchIcons,
+			IntFunction<ProductKey> rowProduct) {
 		this.table = table;
 		this.viewport = viewport;
 		this.fetchIcons = fetchIcons;
+		this.rowProduct = rowProduct == null ? this::productFromMap : rowProduct;
 		viewport.addChangeListener(event -> scheduleVisibleRows());
 		table.addPropertyChangeListener("model", event -> scheduleVisibleRows());
 		table.addPropertyChangeListener("rowSorter", event -> {
@@ -93,6 +121,10 @@ class ProductTableIcons {
 			}
 		}
 		products = newProducts;
+		invalidate();
+	}
+
+	void invalidate() {
 		cache.clear();
 		generation++;
 		scheduleVisibleRows();
@@ -107,6 +139,10 @@ class ProductTableIcons {
 		if (viewRow < 0 || viewRow >= table.getRowCount()) {
 			return null;
 		}
+		return rowProduct.apply(viewRow);
+	}
+
+	private ProductKey productFromMap(int viewRow) {
 		for (int column = 0; column < table.getColumnCount(); column++) {
 			if (ProductState.KEY_PRODUCT_ID.equals(table.getColumnModel().getColumn(column).getIdentifier())) {
 				return products.get(table.getValueAt(viewRow, column));

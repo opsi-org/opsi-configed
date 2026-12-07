@@ -11,7 +11,9 @@ import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
+import javax.swing.JTable;
 import javax.swing.JMenuItem;
 import javax.swing.JPopupMenu;
 import javax.swing.JSplitPane;
@@ -20,6 +22,8 @@ import javax.swing.ListSelectionModel;
 import javax.swing.RowSorter.SortKey;
 import javax.swing.SortOrder;
 import javax.swing.event.ListSelectionEvent;
+import javax.swing.table.TableColumn;
+import javax.swing.table.TableModel;
 
 import de.uib.configed.core.domain.serverdata.CacheIdentifier;
 import de.uib.configed.core.domain.serverdata.OpsiServiceNOMPersistenceController;
@@ -38,6 +42,7 @@ import de.uib.configed.gui.share.table.GenTableModel;
 import de.uib.configed.gui.share.table.gui.FilterStateManager.FilterKey;
 import de.uib.configed.gui.share.table.gui.PanelGenEdit;
 import de.uib.configed.gui.share.table.provider.DefaultTableProvider;
+import de.uib.configed.gui.share.table.provider.ExternalSource;
 import de.uib.configed.gui.type.OpsiPackage;
 import de.uib.configed.share.SplitPaneStateManager;
 import de.uib.configed.share.logging.Logging;
@@ -47,6 +52,7 @@ public class PanelProductProperties extends AbstractConfigurationTab {
 	private ProductInfoPane infoPane;
 	private ConfigedMain configedMain;
 	private DepotsList depotsList;
+	private ProductTableIcons productTableIcons;
 
 	private OpsiServiceNOMPersistenceController persistenceController = PersistenceControllerFactory
 			.getPersistenceController();
@@ -72,6 +78,10 @@ public class PanelProductProperties extends AbstractConfigurationTab {
 		PanelEditDepotProperties panelEditProperties = new PanelEditDepotProperties(configedMain, propertiesPanel,
 				depotsList);
 		paneProducts = new PaneProducts(columnNames, panelEditProperties, propertiesPanel);
+		JTable table = paneProducts.getGenEditTable();
+		productTableIcons = new ProductTableIcons(table, paneProducts.getTheScrollpane().getViewport(),
+				persistenceController.getDataServices().product::getProductIcons,
+				row -> productAt(table, row, columnNames));
 		paneProducts.setTableModel(model);
 		paneProducts.getGenEditTable().setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 		paneProducts.setFilterKey(FilterKey.DEPOT_PRODUCT_PROPERTIES_TABLE);
@@ -122,7 +132,8 @@ public class PanelProductProperties extends AbstractConfigurationTab {
 
 		popup.addSeparator();
 
-		ExporterToCSV exportTable = new ExporterToCSV(paneProducts.getGenEditTable());
+		ExporterToCSV exportTable = new ExporterToCSV(paneProducts.getGenEditTable(),
+				Set.of(ProductTableColumnFactory.PRODUCT_ICON_COLUMN));
 		JMenuItem menuItemExportCSV = exportTable.getMenuItemExport();
 		popup.add(menuItemExportCSV);
 
@@ -134,6 +145,7 @@ public class PanelProductProperties extends AbstractConfigurationTab {
 
 	private GenTableModel createTableModel() {
 		List<String> columnNames = new ArrayList<>();
+		columnNames.add(Configed.getResourceValue("InstallationStateTableModel.productIcon"));
 		columnNames.add("productId");
 		columnNames.add("productName");
 		columnNames.add(OpsiPackage.SERVICE_KEY_PRODUCT_TYPE);
@@ -141,9 +153,46 @@ public class PanelProductProperties extends AbstractConfigurationTab {
 		columnNames.add(OpsiPackage.SERVICE_KEY_PACKAGE_VERSION);
 		columnNames.add(OpsiPackage.SERVICE_KEY_LOCKED);
 
-		return new GenTableModel(null,
-				DefaultTableProvider.createWithExternalSource(columnNames, depotsList.getSelectedValuesList()), -1,
-				paneProducts, new ArrayList<>());
+		ExternalSource source = new ExternalSource(columnNames, depotsList.getSelectedValuesList()) {
+			@Override
+			public List<List<Object>> retrieveRows() {
+				List<List<Object>> rows = super.retrieveRows();
+				for (List<Object> row : rows) {
+					row.add(0, "");
+				}
+				return rows;
+			}
+		};
+		return new GenTableModel(null, DefaultTableProvider.createWithSource(source), -1, paneProducts,
+				new ArrayList<>());
+	}
+
+	static ProductTableIcons.ProductKey productAt(JTable table, int viewRow, List<String> columnNames) {
+		TableModel model = table.getModel();
+		int modelRow = table.convertRowIndexToModel(viewRow);
+		int idColumn = columnNames.indexOf("productId");
+		int versionColumn = columnNames.indexOf("productVersion");
+		int packageColumn = columnNames.indexOf("packageVersion");
+		if (idColumn < 0 || versionColumn < 0 || packageColumn < 0) {
+			return null;
+		}
+		Object id = model.getValueAt(modelRow, idColumn);
+		Object version = model.getValueAt(modelRow, versionColumn);
+		Object packageVersion = model.getValueAt(modelRow, packageColumn);
+		if (id instanceof String productId && version instanceof String productVersion
+				&& packageVersion instanceof String packageVersionString) {
+			return new ProductTableIcons.ProductKey(productId, productVersion, packageVersionString);
+		}
+		return null;
+	}
+
+	static void configureIconColumn(JTable table, ProductTableIcons icons) {
+		TableColumn column = table.getColumnModel().getColumn(0);
+		column.setIdentifier(ProductTableColumnFactory.PRODUCT_ICON_COLUMN);
+		column.setPreferredWidth(36);
+		column.setMaxWidth(40);
+		column.setCellRenderer(new ProductTableIcons.Renderer(icons::getIcon));
+		table.setRowHeight(Math.max(table.getRowHeight(), ProductTableIcons.ICON_SIZE + 4));
 	}
 
 	@Override
@@ -183,6 +232,14 @@ public class PanelProductProperties extends AbstractConfigurationTab {
 			this.propertiesPanel = propertiesPanel;
 
 			super.setMinimumSize(new Dimension());
+		}
+
+		@Override
+		public void setTableModel(GenTableModel model) {
+			super.setTableModel(model);
+			model.addTableModelListener(event -> productTableIcons.invalidate());
+			productTableIcons.invalidate();
+			configureIconColumn(genEditTable, productTableIcons);
 		}
 
 		@Override
@@ -227,17 +284,15 @@ public class PanelProductProperties extends AbstractConfigurationTab {
 			if (row == -1) {
 				depotsOfPackage.clear();
 			} else {
-				String productEdited = "" + genEditTable.getValueAt(row, columnNames.indexOf("productId"));
+				String productEdited = "" + productValueAt(row, "productId");
 
 				Logging.info(this, "selected  product: ", productEdited);
 
-				String versionInfo = OpsiPackage.produceVersionInfo(
-						"" + genEditTable.getValueAt(row, columnNames.indexOf("productVersion")),
-						"" + genEditTable.getValueAt(row, columnNames.indexOf("packageVersion")));
+				String versionInfo = OpsiPackage.produceVersionInfo("" + productValueAt(row, "productVersion"),
+						"" + productValueAt(row, "packageVersion"));
 
 				List<String> depotsOfPackageAsRetrieved = persistenceController.getDataServices().product
-						.getProduct2VersionInfo2DepotsPD()
-						.get(genEditTable.getValueAt(row, columnNames.indexOf("productId"))).get(versionInfo);
+						.getProduct2VersionInfo2DepotsPD().get(productValueAt(row, "productId")).get(versionInfo);
 
 				Logging.info(this, "valueChanged  versionInfo ", versionInfo);
 
@@ -252,16 +307,19 @@ public class PanelProductProperties extends AbstractConfigurationTab {
 				Logging.debug(this, "selectedRowChanged depotsOfPackage ", depotsOfPackage);
 
 				if (!depotsOfPackage.isEmpty()) {
-					infoPane.setEditValues(productEdited,
-							"" + genEditTable.getValueAt(row, columnNames.indexOf("productVersion")),
-							"" + genEditTable.getValueAt(row, columnNames.indexOf("packageVersion")),
-							depotsOfPackage.get(0));
+					infoPane.setEditValues(productEdited, "" + productValueAt(row, "productVersion"),
+							"" + productValueAt(row, "packageVersion"), depotsOfPackage.get(0));
 				} else {
 					infoPane.clearEditing();
 				}
 
 				panelEditProperties.setDepotListData(depotsOfPackage, productEdited);
 			}
+
+		}
+
+		private Object productValueAt(int row, String name) {
+			return genEditTable.getValueAt(row, genEditTable.convertColumnIndexToView(columnNames.indexOf(name)));
 		}
 	}
 }

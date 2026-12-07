@@ -94,7 +94,10 @@ public class ProductTableColumnFactory {
 
 		columns.add(TableColumnConfig.builder().key(PRODUCT_ICON_COLUMN)
 				.header(Configed.getResourceValue("InstallationStateTableModel.productIcon")).editable(false)
-				.prefferedWidth(36).maxWidth(40).toggleable(true).renderer(new ProductIconCellRenderer()).build());
+				.prefferedWidth(36).maxWidth(40).toggleable(true).renderer(new ProductTableIcons.Renderer(row -> {
+					ProductTableIcons icons = productTable.getProductTableIcons();
+					return icons == null ? null : icons.getIcon(row);
+				})).build());
 
 		columns.add(TableColumnConfig.builder().key(ProductState.KEY_PRODUCT_ID)
 				.header(ProductTable.getColumnTitle(ProductState.KEY_PRODUCT_ID)).editable(false)
@@ -159,21 +162,6 @@ public class ProductTableColumnFactory {
 		}
 
 		return columns;
-	}
-
-	private class ProductIconCellRenderer extends ColorTableCellRenderer {
-		ProductIconCellRenderer() {
-			setHorizontalAlignment(SwingConstants.CENTER);
-		}
-
-		@Override
-		public Component getTableCellRendererComponent(JTable table, Object value, boolean selected, boolean focused,
-				int row, int column) {
-			super.getTableCellRendererComponent(table, null, selected, focused, row, column);
-			ProductTableIcons icons = productTable.getProductTableIcons();
-			setIcon(icons == null ? null : icons.getIcon(row));
-			return this;
-		}
 	}
 
 	private static int parseIntOrMinusOne(Object s) {

@@ -153,6 +153,78 @@ class ProductTableIconsTest {
 		}
 	}
 
+	@Test
+	void depotRowsUseTheirOwnVersionsAfterSortingAndFiltering() throws Exception {
+		ByteArrayOutputStream oldOutput = new ByteArrayOutputStream();
+		ByteArrayOutputStream newOutput = new ByteArrayOutputStream();
+		ByteArrayOutputStream packageOutput = new ByteArrayOutputStream();
+		ImageIO.write(new BufferedImage(8, 8, BufferedImage.TYPE_INT_ARGB), "png", oldOutput);
+		ImageIO.write(new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB), "png", newOutput);
+		ImageIO.write(new BufferedImage(12, 12, BufferedImage.TYPE_INT_ARGB), "png", packageOutput);
+		List<Map<String, Object>> results = List.of(
+				Map.of("productId", "product", "productVersion", "1", "packageVersion", "1", "variant", "default",
+						"mediaType", "image/png", "data", oldOutput.toByteArray()),
+				Map.of("productId", "product", "productVersion", "2", "packageVersion", "1", "variant", "default",
+						"mediaType", "image/png", "data", newOutput.toByteArray()),
+				Map.of("productId", "product", "productVersion", "2", "packageVersion", "2", "variant", "default",
+						"mediaType", "image/png", "data", packageOutput.toByteArray()));
+		AtomicReference<ProductTableIcons> icons = new AtomicReference<>();
+		AtomicReference<JTable> tableRef = new AtomicReference<>();
+		List<String> columns = List.of("Icon", "productId", "productVersion", "packageVersion");
+		SwingUtilities.invokeAndWait(() -> {
+			JTable table = new JTable(new DefaultTableModel(
+					new Object[][] { { "", "product", "1", "1" }, { "", "product", "2", "1" },
+							{ "", "product", "2", "2" },
+							{ "", "missing", "1", "1" } },
+					new Object[] { "Icon", "productId", "productVersion", "packageVersion" })) {
+				@Override
+				public boolean isShowing() {
+					return true;
+				}
+			};
+			table.setRowHeight(20);
+			table.setSize(300, 80);
+			JViewport viewport = new JViewport();
+			viewport.setSize(300, 80);
+			viewport.setView(table);
+			ProductTableIcons loader = new ProductTableIcons(table, viewport, id -> results,
+					row -> PanelProductProperties.productAt(table, row, columns));
+			PanelProductProperties.configureIconColumn(table, loader);
+			loader.invalidate();
+			icons.set(loader);
+			tableRef.set(table);
+		});
+		waitForIcon(icons.get());
+		long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+		AtomicReference<Boolean> secondLoaded = new AtomicReference<>(false);
+		while (System.nanoTime() < deadline && !secondLoaded.get()) {
+			SwingUtilities.invokeAndWait(
+					() -> secondLoaded.set(icons.get().getIcon(1) != null && icons.get().getIcon(2) != null));
+			if (!secondLoaded.get()) {
+				Thread.sleep(10);
+			}
+		}
+		assertTrue(secondLoaded.get());
+		SwingUtilities.invokeAndWait(() -> {
+			JTable table = tableRef.get();
+			assertEquals(8, icons.get().getIcon(0).getIconWidth());
+			assertEquals(16, icons.get().getIcon(1).getIconWidth());
+			assertEquals(12, icons.get().getIcon(2).getIconWidth());
+			assertNull(icons.get().getIcon(3));
+			TableRowSorter<DefaultTableModel> sorter = new TableRowSorter<>((DefaultTableModel) table.getModel());
+			table.setRowSorter(sorter);
+			sorter.setRowFilter(javax.swing.RowFilter.regexFilter("^product$", 1));
+			sorter.toggleSortOrder(2);
+			sorter.toggleSortOrder(2);
+			assertEquals("2", PanelProductProperties.productAt(table, 0, columns).productVersion());
+			assertEquals(16, icons.get().getIcon(0).getIconWidth());
+			assertEquals(12, icons.get().getIcon(1).getIconWidth());
+			assertEquals(8, icons.get().getIcon(2).getIconWidth());
+			assertEquals(ProductTableColumnFactory.PRODUCT_ICON_COLUMN,
+					table.getColumnModel().getColumn(0).getIdentifier());
+		});
+	}
+
 	private static JTable visibleTable(Object[][] rows) {
 		return new JTable(new DefaultTableModel(rows, new Object[] { "productId" })) {
 			@Override
