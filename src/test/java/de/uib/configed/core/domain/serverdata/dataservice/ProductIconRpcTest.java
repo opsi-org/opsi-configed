@@ -7,6 +7,7 @@
 package de.uib.configed.core.domain.serverdata.dataservice;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import java.util.Map;
@@ -14,6 +15,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 import de.uib.configed.core.domain.serverdata.RPCMethodName;
+import de.uib.configed.core.infrastructure.OpsiServerVersionRetriever;
 import de.uib.configed.core.infrastructure.ServerFacade;
 
 class ProductIconRpcTest {
@@ -30,7 +32,28 @@ class ProductIconRpcTest {
 				return Map.of("result", icons);
 			}
 		};
-		ProductDataService product = new DataServices(server, null).product;
-		assertEquals(icons, product.getProductIcons("product"));
+		assertEquals(icons, ProductDataService.getProductIcons(server, version(true), "product"));
+	}
+
+	@Test
+	void skipsRpcWhenServerDoesNotSupportProductIcons() {
+		ServerFacade server = new ServerFacade(null, false) {
+			@Override
+			public Map<String, Object> retrieveResponse(RPCMethodName method, Object[] parameters) {
+				throw new AssertionError("RPC must not be called");
+			}
+		};
+		assertTrue(ProductDataService.getProductIcons(server, version(false), "product").isEmpty());
+		assertTrue(ProductDataService.getProductIcons(server, null, "product").isEmpty());
+	}
+
+	private static OpsiServerVersionRetriever version(boolean supported) {
+		return new OpsiServerVersionRetriever("https://server", "session") {
+			@Override
+			public boolean isServerVersionAtLeast(String compareVersion) {
+				assertEquals("4.3.65.0", compareVersion);
+				return supported;
+			}
+		};
 	}
 }

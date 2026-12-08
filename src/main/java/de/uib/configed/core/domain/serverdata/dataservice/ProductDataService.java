@@ -24,7 +24,10 @@ import de.uib.configed.core.domain.productstate.ProductState;
 import de.uib.configed.core.domain.serverdata.CacheIdentifier;
 import de.uib.configed.core.domain.serverdata.Object2Product2VersionList;
 import de.uib.configed.core.domain.serverdata.RPCMethodName;
+import de.uib.configed.core.infrastructure.AbstractPOJOExecutioner;
+import de.uib.configed.core.infrastructure.OpsiServerVersionRetriever;
 import de.uib.configed.core.infrastructure.POJOReMapper;
+import de.uib.configed.core.infrastructure.ServerFacade;
 import de.uib.configed.gui.type.ConfigName2ConfigValue;
 import de.uib.configed.gui.type.ConfigOption;
 import de.uib.configed.gui.type.OpsiPackage;
@@ -70,8 +73,19 @@ public class ProductDataService extends DataService {
 	}
 
 	public List<Map<String, Object>> getProductIcons(String productId) {
-		return dataServices.exec.getListOfMaps(RPCMethodName.PRODUCT_ICON_GET_OBJECTS, List.of(),
-				Map.of("productId", productId));
+		return getProductIcons(dataServices.exec, ServerFacade.getOpsiServerVersionRetriever(), productId);
+	}
+
+	static List<Map<String, Object>> getProductIcons(AbstractPOJOExecutioner exec,
+			OpsiServerVersionRetriever versionRetriever, String productId) {
+		if (versionRetriever == null) {
+			Logging.warning(ProductDataService.class, "Cannot load product icons: server version is unavailable");
+			return List.of();
+		}
+		if (!versionRetriever.isServerVersionAtLeast("4.3.66.0")) {
+			return List.of();
+		}
+		return exec.getListOfMaps(RPCMethodName.PRODUCT_ICON_GET_OBJECTS, List.of(), Map.of("productId", productId));
 	}
 
 	public Set<String> getAllNetbootProductNames() {
