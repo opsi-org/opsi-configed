@@ -51,7 +51,7 @@ class ProductIconRpcTest {
 		return new OpsiServerVersionRetriever("https://server", "session") {
 			@Override
 			public boolean isServerVersionAtLeast(String compareVersion) {
-				assertEquals("4.3.65.0", compareVersion);
+				assertEquals("4.3.66.0", compareVersion);
 				return supported;
 			}
 		};
