@@ -341,7 +341,12 @@ public class ConnectionHandler {
 			boolean unsupportedAuthHead = code == HttpURLConnection.HTTP_BAD_METHOD
 					&& ("/auth/session_id".equals(serviceURL.getPath())
 							|| "/auth/wait_authenticated".equals(serviceURL.getPath()));
-			if (code >= HttpURLConnection.HTTP_BAD_REQUEST && !unsupportedAuthHead) {
+			// SAML must be able to wait for browser login with an unauthenticated session.
+			// Keep other 401 responses on the normal error path for TOTP recovery.
+			boolean unauthenticatedSamlWait = code == HttpURLConnection.HTTP_UNAUTHORIZED
+					&& requestMethod == RequestMethod.POST
+					&& "/auth/wait_authenticated".equals(serviceURL.getPath());
+			if (code >= HttpURLConnection.HTTP_BAD_REQUEST && !unsupportedAuthHead && !unauthenticatedSamlWait) {
 				httpError = true;
 				return new PreflightResponse(PreflightResult.HTTP_ERROR, connection);
 			}
