@@ -38,6 +38,7 @@ import de.uib.configed.gui.share.table.gui.DynamicCellEditor;
 import de.uib.configed.share.logging.Logging;
 
 public class ProductTableColumnFactory {
+	static final String PRODUCT_ICON_COLUMN = "productIcon";
 	private static final int WIDTH_COLUMN_PRODUCT_NAME = 170;
 	private static final int WIDTH_COLUMN_PRODUCT_COMPLETE_NAME = 170;
 	private static final int WIDTH_COLUMN_PRODUCT_STATE = 60;
@@ -90,6 +91,13 @@ public class ProductTableColumnFactory {
 
 	public List<TableColumnConfig> buildProductColumnConfigs(ProductSettingsType type) {
 		List<TableColumnConfig> columns = new ArrayList<>();
+
+		columns.add(TableColumnConfig.builder().key(PRODUCT_ICON_COLUMN)
+				.header(Configed.getResourceValue("InstallationStateTableModel.productIcon")).editable(false)
+				.prefferedWidth(36).maxWidth(40).toggleable(true).renderer(new ProductTableIcons.Renderer(row -> {
+					ProductTableIcons icons = productTable.getProductTableIcons();
+					return icons == null ? null : icons.getIcon(row);
+				})).build());
 
 		columns.add(TableColumnConfig.builder().key(ProductState.KEY_PRODUCT_ID)
 				.header(ProductTable.getColumnTitle(ProductState.KEY_PRODUCT_ID)).editable(false)
@@ -148,7 +156,7 @@ public class ProductTableColumnFactory {
 		Iterator<TableColumnConfig> iterator = columns.iterator();
 		while (iterator.hasNext()) {
 			TableColumnConfig column = iterator.next();
-			if (!displayFields.contains(column.getKey())) {
+			if (!PRODUCT_ICON_COLUMN.equals(column.getKey()) && !displayFields.contains(column.getKey())) {
 				columns.set(columns.indexOf(column), column.withVisible(false));
 			}
 		}
@@ -244,7 +252,8 @@ public class ProductTableColumnFactory {
 				return "";
 			}
 
-			String productId = (String) table.getModel().getValueAt(table.convertRowIndexToModel(row), 0);
+			int productIdColumn = table.getColumnModel().getColumnIndex(ProductState.KEY_PRODUCT_ID);
+			String productId = (String) table.getValueAt(row, productIdColumn);
 
 			Map<String, Map<String, Object>> globalinfos = PersistenceControllerFactory.getPersistenceController()
 					.getDataServices().product.getProductGlobalInfosPD(configedMain.getDepotRepresentative());

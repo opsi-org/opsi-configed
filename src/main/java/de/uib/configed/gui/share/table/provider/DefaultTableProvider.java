@@ -24,6 +24,10 @@ public final class DefaultTableProvider {
 		this.source = source;
 	}
 
+	public static DefaultTableProvider createWithSource(TableSource source) {
+		return new DefaultTableProvider(source);
+	}
+
 	public static DefaultTableProvider createWithMapSource(List<String> columnNames,
 			Map<String, ? extends Map<String, ? extends Object>> table) {
 		return new DefaultTableProvider(new MapSource(columnNames, table));

@@ -199,7 +199,8 @@ public class PanelProductSettings extends AbstractConfigurationTab {
 		createReport.addActionListener(actionEvent -> createReport());
 		popup.add(createReport);
 
-		ExporterToCSV exportTable = new ExporterToCSV(productTable.getTableViewComponent().getTable());
+		ExporterToCSV exportTable = new ExporterToCSV(productTable.getTableViewComponent().getTable(),
+				Set.of(ProductTableColumnFactory.PRODUCT_ICON_COLUMN));
 		exportTable.addMenuItemsTo(popup);
 
 		JMenu jMenuVisibleColumns = new JMenu(Configed.getResourceValue("ConfigedMain.columnVisibility"));
@@ -339,12 +340,13 @@ public class PanelProductSettings extends AbstractConfigurationTab {
 	public void initEditing(String productID, Collection<Map<String, Object>> storableProductProperties,
 			Map<String, Object> editableProductProperties, ProductpropertiesUpdateCollection updateCollection,
 			Map<String, Object> originalMap) {
+		String productVersion = persistenceController.getDataServices().product.getProductVersion(productID);
+		String packageVersion = persistenceController.getDataServices().product.getProductPackageVersion(productID);
 		infoPane.setProductId(productID);
+		infoPane.setProductIcon(productID, productVersion, packageVersion);
 		infoPane.setProductName(persistenceController.getDataServices().product.getProductTitle(productID));
 		infoPane.setProductInfo(persistenceController.getDataServices().product.getProductInfo(productID));
-		infoPane.setProductVersion(persistenceController.getDataServices().product.getProductVersion(productID)
-				+ ProductDataService.FOR_DISPLAY
-				+ persistenceController.getDataServices().product.getProductPackageVersion(productID) + "   "
+		infoPane.setProductVersion(productVersion + ProductDataService.FOR_DISPLAY + packageVersion + "   "
 				+ persistenceController.getDataServices().product.getProductLockedInfo(productID));
 
 		infoPane.setProductAdvice(persistenceController.getDataServices().product.getProductAdvice(productID));

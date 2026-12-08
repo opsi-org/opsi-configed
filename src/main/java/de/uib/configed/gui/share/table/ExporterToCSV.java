@@ -13,6 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 import javax.swing.JTable;
 
@@ -28,9 +29,15 @@ public class ExporterToCSV extends AbstractExportTable {
 	private static final String CSV_SEPARATOR = ";";
 	private static final Character STRING_DELIMITER = '"';
 	private static final String THIS_EXTENSION = ".csv";
+	private final Set<String> excludedColumnIdentifiers;
 
 	public ExporterToCSV(JTable table) {
+		this(table, Set.of());
+	}
+
+	public ExporterToCSV(JTable table, Set<String> excludedColumnIdentifiers) {
 		super(table);
+		this.excludedColumnIdentifiers = Set.copyOf(excludedColumnIdentifiers);
 
 		extensionFilter = new FileNameExtensionFilter("CSV", "csv");
 
@@ -72,7 +79,9 @@ public class ExporterToCSV extends AbstractExportTable {
 	protected void writeHeader(CSVPrinter printer) throws IOException {
 		List<String> headers = new ArrayList<>();
 		for (int colI = 0; colI < theTable.getColumnCount(); colI++) {
-			headers.add(theTable.getColumnName(colI));
+			if (includeColumn(colI)) {
+				headers.add(theTable.getColumnName(colI));
+			}
 		}
 		printer.printRecord(headers);
 	}
@@ -86,7 +95,7 @@ public class ExporterToCSV extends AbstractExportTable {
 				continue;
 			}
 			for (int colI = 0; colI < theTable.getColumnCount(); colI++) {
-				if (theTable.getValueAt(rowI, colI) != null) {
+				if (includeColumn(colI) && theTable.getValueAt(rowI, colI) != null) {
 					String val = "" + theTable.getValueAt(rowI, colI);
 					val = removeStringDelimiter(val);
 					val = removeSeparatorChar(val);
@@ -97,6 +106,11 @@ public class ExporterToCSV extends AbstractExportTable {
 				printer.printRecord(row);
 			}
 		}
+	}
+
+	private boolean includeColumn(int column) {
+		Object identifier = theTable.getColumnModel().getColumn(column).getIdentifier();
+		return !excludedColumnIdentifiers.contains(identifier.toString());
 	}
 
 	private static String removeStringDelimiter(Object value) {

@@ -27,7 +27,8 @@ public class ProductTableExtractor {
 
 	public JTable getStrippedTable() {
 		List<String[]> data = new ArrayList<>();
-		List<TableColumnConfig> columns = tableViewComponent.getVisibleColumns();
+		List<TableColumnConfig> columns = tableViewComponent.getVisibleColumns().stream()
+				.filter(column -> !ProductTableColumnFactory.PRODUCT_ICON_COLUMN.equals(column.getKey())).toList();
 		List<RowData> rows = tableViewComponent.getRows();
 
 		for (int j = 0; j < rows.size(); j++) {

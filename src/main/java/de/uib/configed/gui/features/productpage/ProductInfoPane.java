@@ -6,9 +6,13 @@
 
 package de.uib.configed.gui.features.productpage;
 
+import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.Font;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
 
+import javax.swing.Box;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
@@ -33,6 +37,8 @@ public class ProductInfoPane extends JSplitPane {
 	private static final int START_DIVIDER_LOCATION = 260;
 
 	private JTextField jLabelProductID;
+	private JLabel productIconLabel;
+	private ProductIconLoader productIconLoader;
 	private JTextField jLabelProductVersion;
 	private JLabel jLabelLabelProductVersion;
 	private JLabel jLabelProductName;
@@ -67,6 +73,9 @@ public class ProductInfoPane extends JSplitPane {
 	private void initComponents() {
 		jLabelProductName = new JLabel();
 		jLabelProductID = new JTextField();
+		productIconLabel = new JLabel();
+		productIconLoader = new ProductIconLoader(productIconLabel,
+				persistenceController.getDataServices().product::getProductIcons);
 		jLabelProductVersion = new JTextField();
 		jLabelLabelProductVersion = new JLabel(Configed.getResourceValue("ProductInfoPane.jLabelProductVersion"));
 
@@ -144,7 +153,8 @@ public class ProductInfoPane extends JSplitPane {
 		productDescriptionsPanel.setLayout(new MigLayout("insets 0, fillx, wrap 1", "[grow, 0:0]",
 				"[center]" + Globals.GAP_SIZE + "[]0[]" + Globals.GAP_SIZE + "[grow]"));
 
-		productDescriptionsPanel.add(jLabelProductID, "gap top " + Globals.GAP_SIZE + ", align center");
+		productDescriptionsPanel.add(createProductHeader(productIconLabel, jLabelProductID),
+				"growx, gap top " + Globals.GAP_SIZE);
 
 		productDescriptionsPanel.add(jLabelProductName,
 				"h " + Globals.DEFAULT_JLABEL_HEIGHT + "!, gap left " + Globals.GAP_SIZE + ", align left");
@@ -155,6 +165,24 @@ public class ProductInfoPane extends JSplitPane {
 		productDescriptionsPanel.add(productSplitPane, "grow, push, hmin 0");
 
 		setTopComponent(productDescriptionsPanel);
+	}
+
+	static JPanel createProductHeader(JLabel productIconLabel, JTextField productId) {
+		JPanel productHeader = new JPanel(new BorderLayout());
+		Dimension iconArea = new Dimension(ProductIconLoader.ICON_SIZE + 2 * Globals.GAP_SIZE,
+				ProductIconLoader.ICON_SIZE);
+		productIconLabel.setPreferredSize(iconArea);
+		productIconLabel.setMinimumSize(iconArea);
+		productIconLabel.setHorizontalAlignment(JLabel.CENTER);
+		productHeader.add(productIconLabel, BorderLayout.LINE_START);
+		JPanel productIdPanel = new JPanel(new GridBagLayout());
+		GridBagConstraints constraints = new GridBagConstraints();
+		constraints.weighty = 1;
+		constraints.anchor = GridBagConstraints.NORTH;
+		productIdPanel.add(productId, constraints);
+		productHeader.add(productIdPanel, BorderLayout.CENTER);
+		productHeader.add(Box.createRigidArea(iconArea), BorderLayout.LINE_END);
+		return productHeader;
 	}
 
 	private void setupBottomComponent() {
@@ -212,6 +240,10 @@ public class ProductInfoPane extends JSplitPane {
 		jLabelProductID.setText(s);
 	}
 
+	public void setProductIcon(String productId, String productVersion, String packageVersion) {
+		productIconLoader.load(productId, productVersion, packageVersion);
+	}
+
 	public void setProductVersion(String s) {
 		jLabelProductVersion.setText(fillEmpty(s));
 	}
@@ -222,6 +254,7 @@ public class ProductInfoPane extends JSplitPane {
 
 	public void setEditValues(String productId, String productVersion, String packageVersion, String depotId) {
 		setProductId(productId);
+		setProductIcon(productId, productVersion, packageVersion);
 		setProductVersion(productVersion + "-" + packageVersion);
 
 		String versionInfo = OpsiPackage.produceVersionInfo(productVersion, packageVersion);
@@ -237,6 +270,7 @@ public class ProductInfoPane extends JSplitPane {
 	}
 
 	public void clearEditing() {
+		productIconLoader.clear();
 		setProductId("");
 		setProductVersion("");
 
