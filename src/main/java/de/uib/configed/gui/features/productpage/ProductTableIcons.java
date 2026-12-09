@@ -13,8 +13,6 @@ import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
 import java.awt.event.HierarchyEvent;
 import java.beans.PropertyChangeEvent;
-import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -187,12 +185,8 @@ class ProductTableIcons {
 	private void load(Request request) {
 		ProductKey product = request.product();
 		SwingUtils.runSwingWorker(() -> {
-			try {
-				return ProductIconLoader.decodeIcon(fetchIcons.apply(product.id()), product.id(),
-						product.productVersion(), product.packageVersion(), ICON_SIZE);
-			} catch (IOException e) {
-				throw new UncheckedIOException(e);
-			}
+			return ProductIconLoader.decodeIcon(fetchIcons.apply(product.id()), product.id(),
+					product.productVersion(), product.packageVersion(), ICON_SIZE);
 		}, (ImageIcon icon) -> finish(request, icon), (Exception error) -> {
 			Logging.warning(this, error, "Could not load product icon for ", product.id());
 			finish(request, null);

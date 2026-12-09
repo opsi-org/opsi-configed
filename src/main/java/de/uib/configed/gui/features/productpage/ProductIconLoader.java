@@ -40,11 +40,7 @@ class ProductIconLoader {
 		clear();
 		long requestGeneration = generation;
 		SwingUtils.runSwingWorker(() -> {
-			try {
-				return decodeIcon(fetchIcons.apply(productId), productId, productVersion, packageVersion);
-			} catch (IOException e) {
-				throw new UncheckedIOException(e);
-			}
+			return decodeIcon(fetchIcons.apply(productId), productId, productVersion, packageVersion);
 		}, (ImageIcon icon) -> {
 			if (generation == requestGeneration && icon != null) {
 				label.setIcon(icon);
@@ -58,17 +54,14 @@ class ProductIconLoader {
 	}
 
 	static ImageIcon decodeIcon(List<Map<String, Object>> icons, String productId, String productVersion,
-			String packageVersion) throws IOException {
+			String packageVersion) {
 		return decodeIcon(icons, productId, productVersion, packageVersion, ICON_SIZE);
 	}
 
 	static ImageIcon decodeIcon(List<Map<String, Object>> icons, String productId, String productVersion,
-			String packageVersion, int iconSize) throws IOException {
+			String packageVersion, int iconSize) {
 		for (Map<String, Object> icon : icons) {
-			if (!Objects.equals(productId, icon.get("productId"))
-					|| !Objects.equals(productVersion, icon.get("productVersion"))
-					|| !Objects.equals(packageVersion, icon.get("packageVersion"))
-					|| !"default".equals(icon.get("variant")) || !"image/png".equals(icon.get("mediaType"))) {
+			if (!matchesProduct(icon, productId, productVersion, packageVersion) || !isDefaultPng(icon)) {
 				continue;
 			}
 
@@ -78,16 +71,21 @@ class ProductIconLoader {
 				try {
 					bytes = Base64.getDecoder().decode(encoded);
 				} catch (IllegalArgumentException e) {
-					throw new IOException("Invalid Base64 product icon data", e);
+					throw new IllegalArgumentException("Invalid Base64 product icon data", e);
 				}
 			} else if (data instanceof byte[] binary) {
 				bytes = binary;
 			} else {
-				throw new IOException("Missing or invalid product icon data");
+				throw new IllegalArgumentException("Missing or invalid product icon data");
 			}
-			BufferedImage image = ImageIO.read(new ByteArrayInputStream(bytes));
+			BufferedImage image;
+			try {
+				image = ImageIO.read(new ByteArrayInputStream(bytes));
+			} catch (IOException e) {
+				throw new UncheckedIOException("Could not decode product icon image", e);
+			}
 			if (image == null) {
-				throw new IOException("Invalid product icon image");
+				throw new IllegalArgumentException("Invalid product icon image");
 			}
 			double scale = Math.min(1.0,
 					Math.min((double) iconSize / image.getWidth(), (double) iconSize / image.getHeight()));
@@ -97,5 +95,16 @@ class ProductIconLoader {
 			return new ImageIcon(scaled);
 		}
 		return null;
+	}
+
+	private static boolean matchesProduct(Map<String, Object> icon, String productId, String productVersion,
+			String packageVersion) {
+		return Objects.equals(productId, icon.get("productId"))
+				&& Objects.equals(productVersion, icon.get("productVersion"))
+				&& Objects.equals(packageVersion, icon.get("packageVersion"));
+	}
+
+	private static boolean isDefaultPng(Map<String, Object> icon) {
+		return "default".equals(icon.get("variant")) && "image/png".equals(icon.get("mediaType"));
 	}
 }

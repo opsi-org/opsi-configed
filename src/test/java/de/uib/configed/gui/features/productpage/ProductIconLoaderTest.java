@@ -64,9 +64,9 @@ class ProductIconLoaderTest {
 				List.of(icon("product", "1", "1", "default", "image/png", png(20, 10))), "product", "1", "1");
 		assertEquals(20, result.getIconWidth());
 		assertEquals(10, result.getIconHeight());
-		assertThrows(IOException.class, () -> ProductIconLoader.decodeIcon(
+		assertThrows(IllegalArgumentException.class, () -> ProductIconLoader.decodeIcon(
 				List.of(icon("product", "1", "1", "default", "image/png", "not-base64!")), "product", "1", "1"));
-		assertThrows(IOException.class, () -> ProductIconLoader.decodeIcon(
+		assertThrows(IllegalArgumentException.class, () -> ProductIconLoader.decodeIcon(
 				List.of(icon("product", "1", "1", "default", "image/png", new byte[] { 1, 2 })), "product", "1",
 				"1"));
 	}

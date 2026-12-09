@@ -117,6 +117,11 @@ final class AddClientValidator {
 	private AddClientValidator() {
 	}
 
+	private static boolean isBoolean(String bool) {
+		return bool == null || bool.isEmpty() || bool.equalsIgnoreCase(Boolean.TRUE.toString())
+				|| bool.equalsIgnoreCase(Boolean.FALSE.toString());
+	}
+
 	protected static class BooleanValidator implements RowValidation {
 		@Override
 		public Result validate(Map<String, Object> row, AddClientModel model) {
@@ -138,11 +143,6 @@ final class AddClientValidator {
 			return client.size() > 11 && isBoolean((String) client.get(HostInfo.CLIENT_WAN_CONFIG_KEY))
 					&& isBoolean((String) client.get(HostInfo.CLIENT_SMART_CACHE_KEY))
 					&& isBoolean((String) client.get(HostInfo.CLIENT_SHUTDOWN_INSTALL_KEY));
-		}
-
-		private static boolean isBoolean(String bool) {
-			return bool == null || bool.isEmpty() || bool.equalsIgnoreCase(Boolean.TRUE.toString())
-					|| bool.equalsIgnoreCase(Boolean.FALSE.toString());
 		}
 	}
 
