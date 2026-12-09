@@ -207,10 +207,14 @@ public class ProductInfoPane extends JSplitPane {
 			setScrollOffset(0);
 			setToolTipText(text == null || text.isEmpty() ? null : text);
 		}
-	private void setupBottomComponent() {
-		JPanel bottomComponent = new JPanel();bottomComponent.setLayout(new MigLayout("insets 0, fillx wrap 1", "[grow, 0:0]", "[]0[]0[]0[]"));
+	}
 
-		bottomComponent.add(dependenciesActivatettomComponent.add(dependenciesTextLabel, "gapright push")
+	private void setupBottomComponent() {
+		JPanel bottomComponent = new JPanel();
+		bottomComponent.setLayout(new MigLayout("insets 0, fillx, wrap 1", "[grow, 0:0]", "[]0[]0[]0[]"));
+
+		bottomComponent.add(dependenciesActivateButton, "split 3, gapleft " + Globals.GAP_SIZE);
+		bottomComponent.add(dependenciesTextLabel, "gapright push");
 		bottomComponent.add(depotForDependenciesLabel, "alignx right, gapright " + Globals.MIN_GAP_SIZE + ", wrap");
 
 		bottomComponent.add(panelProductDependencies, "hidemode 3, grow, pushy 50, sgy vshare, hmin 0, gaptop "
