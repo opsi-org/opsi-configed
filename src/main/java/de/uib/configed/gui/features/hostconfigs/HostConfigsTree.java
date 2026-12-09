@@ -334,7 +334,14 @@ public class HostConfigsTree extends JPanel implements TreeSelectionListener {
 	}
 
 	private String getFilterStateScope(String key) {
-		String configType = isServerConfig ? "server" : isClientConfig ? "client" : "depot";
+		String configType;
+		if (isServerConfig) {
+			configType = "server";
+		} else if (isClientConfig) {
+			configType = "client";
+		} else {
+			configType = "depot";
+		}
 		return configType + ":" + key;
 	}
 

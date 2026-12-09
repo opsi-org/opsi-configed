@@ -239,7 +239,7 @@ public class ClientTablePanel extends JPanel implements MessagebusListener {
 		}
 	}
 
-	private JPanel createMissingDataPanel() {
+	private static JPanel createMissingDataPanel() {
 		JLabel missingData0 = new JLabel(Icons.createImageIcon(Globals.ICON_CONFIGED, ""));
 		JLabel missingData1 = new JLabel(Configed.getResourceValue("JTableSelectionPanel.missingDataPanel.label1"));
 		JLabel missingData2 = new JLabel(Configed.getResourceValue("JTableSelectionPanel.missingDataPanel.label2"));

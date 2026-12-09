@@ -426,8 +426,8 @@ public final class Configed {
 		}
 
 		if (!dir.canWrite()) {
-			dir.setWritable(true, true);
-			if (!dir.canWrite()) {
+			boolean writable = dir.setWritable(true, true);
+			if (!writable || !dir.canWrite()) {
 				Logging.warning("Setting savedStatesDir writable failed");
 			}
 		}

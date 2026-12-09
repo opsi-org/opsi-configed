@@ -174,7 +174,7 @@ public class KeyValueTableForHostConfigs extends KeyValueTable {
 		}
 	}
 
-	private void setText(JComponent jComponent, int vColIndex, String key) {
+	private static void setText(JComponent jComponent, int vColIndex, String key) {
 		if (vColIndex == 1 && PropertiesCellEditorAndRenderer.isKeyForSecretValue(key)
 				&& jComponent instanceof JLabel jLabel) {
 			jLabel.setText(Globals.STARRED_STRING);

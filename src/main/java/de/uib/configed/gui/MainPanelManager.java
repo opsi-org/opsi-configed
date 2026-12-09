@@ -62,7 +62,6 @@ public class MainPanelManager {
 	private DepotConfiguration depotConfiguration;
 	private DepotListPresenter depotConfigurationDepotListPresenter;
 	private DepotListPresenter clientConfigurationDepotListPresenter;
-	private DepotsList depotSelectionList;
 
 	private LicenseManagement licenseManagement;
 
@@ -160,7 +159,7 @@ public class MainPanelManager {
 				.getAllDepots();
 
 		if (depotConfiguration == null) {
-			depotSelectionList = new DepotsList(configedMain);
+			DepotsList depotSelectionList = new DepotsList(configedMain);
 			depotSelectionList.setListData(depotNames);
 			depotSelectionList.setInfo(depots);
 			depotConfiguration = new DepotConfiguration(configedMain, depotSelectionList);
