@@ -94,7 +94,7 @@ public class ProductTableColumnFactory {
 
 		columns.add(TableColumnConfig.builder().key(PRODUCT_ICON_COLUMN)
 				.header(Configed.getResourceValue("InstallationStateTableModel.productIcon")).editable(false)
-				.prefferedWidth(36).maxWidth(40).toggleable(true).renderer(new ProductTableIcons.Renderer(row -> {
+				.prefferedWidth(36).maxWidth(40).toggleable(true).renderer(new ProductTableIcons.Renderer((int row) -> {
 					ProductTableIcons icons = productTable.getProductTableIcons();
 					return icons == null ? null : icons.getIcon(row);
 				})).build());

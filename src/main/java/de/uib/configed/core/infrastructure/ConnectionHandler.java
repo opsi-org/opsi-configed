@@ -44,7 +44,7 @@ public class ConnectionHandler {
 	private ConnectionErrorReporter reporter;
 	private RequestMethod requestMethod = RequestMethod.POST;
 	private boolean notifyUserOfErrors;
-	private PreflightErrorHandler preflightErrorHandler = connection -> {
+	private PreflightErrorHandler preflightErrorHandler = (HttpsURLConnection connection) -> {
 		String detail = connection.getResponseCode() + " " + connection.getResponseMessage();
 		Logging.warning(this, "Connection preflight failed: ", detail);
 		return new ConnectionState(ConnectionState.ERROR, detail);
@@ -344,8 +344,7 @@ public class ConnectionHandler {
 			// SAML must be able to wait for browser login with an unauthenticated session.
 			// Keep other 401 responses on the normal error path for TOTP recovery.
 			boolean unauthenticatedSamlWait = code == HttpURLConnection.HTTP_UNAUTHORIZED
-					&& requestMethod == RequestMethod.POST
-					&& "/auth/wait_authenticated".equals(serviceURL.getPath());
+					&& requestMethod == RequestMethod.POST && "/auth/wait_authenticated".equals(serviceURL.getPath());
 			if (code >= HttpURLConnection.HTTP_BAD_REQUEST && !unsupportedAuthHead && !unauthenticatedSamlWait) {
 				httpError = true;
 				return new PreflightResponse(PreflightResult.HTTP_ERROR, connection);

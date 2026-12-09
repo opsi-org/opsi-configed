@@ -45,11 +45,11 @@ class ProductIconLoader {
 			} catch (IOException e) {
 				throw new UncheckedIOException(e);
 			}
-		}, icon -> {
+		}, (ImageIcon icon) -> {
 			if (generation == requestGeneration && icon != null) {
 				label.setIcon(icon);
 			}
-		}, error -> Logging.warning(this, error, "Could not load product icon for ", productId));
+		}, (Exception error) -> Logging.warning(this, error, "Could not load product icon for ", productId));
 	}
 
 	void clear() {
@@ -89,8 +89,8 @@ class ProductIconLoader {
 			if (image == null) {
 				throw new IOException("Invalid product icon image");
 			}
-			double scale = Math.min(1.0, Math.min((double) iconSize / image.getWidth(),
-					(double) iconSize / image.getHeight()));
+			double scale = Math.min(1.0,
+					Math.min((double) iconSize / image.getWidth(), (double) iconSize / image.getHeight()));
 			int width = Math.max(1, (int) Math.round(image.getWidth() * scale));
 			int height = Math.max(1, (int) Math.round(image.getHeight() * scale));
 			Image scaled = image.getScaledInstance(width, height, Image.SCALE_SMOOTH);

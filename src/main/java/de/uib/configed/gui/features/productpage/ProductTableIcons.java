@@ -12,6 +12,7 @@ import java.awt.Rectangle;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
 import java.awt.event.HierarchyEvent;
+import java.beans.PropertyChangeEvent;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.HashMap;
@@ -86,7 +87,7 @@ class ProductTableIcons {
 		this.rowProduct = rowProduct == null ? this::productFromMap : rowProduct;
 		viewport.addChangeListener(event -> scheduleVisibleRows());
 		table.addPropertyChangeListener("model", event -> scheduleVisibleRows());
-		table.addPropertyChangeListener("rowSorter", event -> {
+		table.addPropertyChangeListener("rowSorter", (PropertyChangeEvent event) -> {
 			if (event.getOldValue() instanceof RowSorter<?> oldSorter) {
 				oldSorter.removeRowSorterListener(sorterListener);
 			}
@@ -98,7 +99,7 @@ class ProductTableIcons {
 		if (table.getRowSorter() != null) {
 			table.getRowSorter().addRowSorterListener(sorterListener);
 		}
-		table.addHierarchyListener(event -> {
+		table.addHierarchyListener((HierarchyEvent event) -> {
 			if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0) {
 				scheduleVisibleRows();
 			}
@@ -187,12 +188,12 @@ class ProductTableIcons {
 		ProductKey product = request.product();
 		SwingUtils.runSwingWorker(() -> {
 			try {
-				return ProductIconLoader.decodeIcon(fetchIcons.apply(product.id()), product.id(), product.productVersion(),
-						product.packageVersion(), ICON_SIZE);
+				return ProductIconLoader.decodeIcon(fetchIcons.apply(product.id()), product.id(),
+						product.productVersion(), product.packageVersion(), ICON_SIZE);
 			} catch (IOException e) {
 				throw new UncheckedIOException(e);
 			}
-		}, icon -> finish(request, icon), error -> {
+		}, (ImageIcon icon) -> finish(request, icon), error -> {
 			Logging.warning(this, error, "Could not load product icon for ", product.id());
 			finish(request, null);
 		});
