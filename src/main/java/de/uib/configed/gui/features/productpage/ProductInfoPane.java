@@ -11,8 +11,9 @@ import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 
-import javax.swing.Box;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
@@ -20,6 +21,7 @@ import javax.swing.JSplitPane;
 import javax.swing.JTextField;
 import javax.swing.JToggleButton;
 import javax.swing.ScrollPaneConstants;
+import javax.swing.SwingConstants;
 
 import de.uib.configed.core.domain.serverdata.OpsiServiceNOMPersistenceController;
 import de.uib.configed.core.domain.serverdata.PersistenceControllerFactory;
@@ -72,7 +74,7 @@ public class ProductInfoPane extends JSplitPane {
 
 	private void initComponents() {
 		jLabelProductName = new JLabel();
-		jLabelProductID = new JTextField();
+		jLabelProductID = new ProductIdField();
 		productIconLabel = new JLabel();
 		productIconLoader = new ProductIconLoader(productIconLabel,
 				persistenceController.getDataServices().product::getProductIcons);
@@ -167,30 +169,48 @@ public class ProductInfoPane extends JSplitPane {
 		setTopComponent(productDescriptionsPanel);
 	}
 
-	static JPanel createProductHeader(JLabel productIconLabel, JTextField productId) {
+	private static JPanel createProductHeader(JLabel productIconLabel, JTextField productId) {
 		JPanel productHeader = new JPanel(new BorderLayout());
 		Dimension iconArea = new Dimension(ProductIconLoader.ICON_SIZE + 2 * Globals.GAP_SIZE,
 				ProductIconLoader.ICON_SIZE);
 		productIconLabel.setPreferredSize(iconArea);
 		productIconLabel.setMinimumSize(iconArea);
-		productIconLabel.setHorizontalAlignment(JLabel.CENTER);
+		productIconLabel.setHorizontalAlignment(SwingConstants.CENTER);
 		productHeader.add(productIconLabel, BorderLayout.LINE_START);
+		productId.setHorizontalAlignment(SwingConstants.LEADING);
 		JPanel productIdPanel = new JPanel(new GridBagLayout());
 		GridBagConstraints constraints = new GridBagConstraints();
+		constraints.weightx = 1;
 		constraints.weighty = 1;
+		constraints.fill = GridBagConstraints.HORIZONTAL;
 		constraints.anchor = GridBagConstraints.NORTH;
 		productIdPanel.add(productId, constraints);
 		productHeader.add(productIdPanel, BorderLayout.CENTER);
-		productHeader.add(Box.createRigidArea(iconArea), BorderLayout.LINE_END);
 		return productHeader;
 	}
 
-	private void setupBottomComponent() {
-		JPanel bottomComponent = new JPanel();
-		bottomComponent.setLayout(new MigLayout("insets 0, fillx, wrap 1", "[grow, 0:0]", "[]0[]0[]0[]"));
+	private static class ProductIdField extends JTextField {
+		@SuppressWarnings("java:S1699")
+		public ProductIdField() {
+			addComponentListener(new ComponentAdapter() {
+				@Override
+				public void componentResized(ComponentEvent event) {
+					setScrollOffset(0);
+				}
+			});
+		}
 
-		bottomComponent.add(dependenciesActivateButton, "split 3, gapleft " + Globals.GAP_SIZE);
-		bottomComponent.add(dependenciesTextLabel, "gapright push");
+		@Override
+		public void setText(String text) {
+			super.setText(text);
+			setCaretPosition(0);
+			setScrollOffset(0);
+			setToolTipText(text == null || text.isEmpty() ? null : text);
+		}
+	private void setupBottomComponent() {
+		JPanel bottomComponent = new JPanel();bottomComponent.setLayout(new MigLayout("insets 0, fillx wrap 1", "[grow, 0:0]", "[]0[]0[]0[]"));
+
+		bottomComponent.add(dependenciesActivatettomComponent.add(dependenciesTextLabel, "gapright push")
 		bottomComponent.add(depotForDependenciesLabel, "alignx right, gapright " + Globals.MIN_GAP_SIZE + ", wrap");
 
 		bottomComponent.add(panelProductDependencies, "hidemode 3, grow, pushy 50, sgy vshare, hmin 0, gaptop "
