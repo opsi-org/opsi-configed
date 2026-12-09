@@ -52,7 +52,7 @@ class ProductTableIcons {
 
 		Renderer(IntFunction<ImageIcon> iconAt) {
 			this.iconAt = iconAt;
-			setHorizontalAlignment(SwingConstants.CENTER);
+			super.setHorizontalAlignment(SwingConstants.CENTER);
 		}
 
 		@Override
@@ -193,7 +193,7 @@ class ProductTableIcons {
 			} catch (IOException e) {
 				throw new UncheckedIOException(e);
 			}
-		}, (ImageIcon icon) -> finish(request, icon), error -> {
+		}, (ImageIcon icon) -> finish(request, icon), (Exception error) -> {
 			Logging.warning(this, error, "Could not load product icon for ", product.id());
 			finish(request, null);
 		});

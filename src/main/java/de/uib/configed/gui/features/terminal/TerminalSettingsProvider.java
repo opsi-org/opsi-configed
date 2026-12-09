@@ -26,10 +26,10 @@ import de.uib.configed.gui.Configed;
 public class TerminalSettingsProvider extends DefaultSettingsProvider {
 	public static final int FONT_SIZE_MIN_LIMIT = 8;
 	public static final int FONT_SIZE_MAX_LIMIT = 62;
-	public static final TerminalColor BACKGROUND_COLOR_DARK = new TerminalColor(0, 0, 0);
-	public static final TerminalColor FOREGROUND_COLOR_DARK = new TerminalColor(208, 208, 208);
-	public static final TerminalColor BACKGROUND_COLOR_LIGHT = new TerminalColor(249, 249, 249);
-	public static final TerminalColor FOREGROUND_COLOR_LIGHT = new TerminalColor(96, 96, 96);
+	public static final TerminalColor BACKGROUND_COLOR_DARK = new TerminalColor(0x000000);
+	public static final TerminalColor FOREGROUND_COLOR_DARK = new TerminalColor(0xD0D0D0);
+	public static final TerminalColor BACKGROUND_COLOR_LIGHT = new TerminalColor(0xF9F9F9);
+	public static final TerminalColor FOREGROUND_COLOR_LIGHT = new TerminalColor(0x606060);
 
 	private int fontSize = 12;
 

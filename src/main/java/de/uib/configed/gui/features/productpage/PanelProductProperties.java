@@ -13,10 +13,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
-import javax.swing.JTable;
 import javax.swing.JMenuItem;
 import javax.swing.JPopupMenu;
 import javax.swing.JSplitPane;
+import javax.swing.JTable;
 import javax.swing.KeyStroke;
 import javax.swing.ListSelectionModel;
 import javax.swing.RowSorter.SortKey;
@@ -168,14 +168,15 @@ public class PanelProductProperties extends AbstractConfigurationTab {
 	}
 
 	static ProductTableIcons.ProductKey productAt(JTable table, int viewRow, List<String> columnNames) {
-		TableModel model = table.getModel();
-		int modelRow = table.convertRowIndexToModel(viewRow);
 		int idColumn = columnNames.indexOf("productId");
 		int versionColumn = columnNames.indexOf("productVersion");
 		int packageColumn = columnNames.indexOf("packageVersion");
 		if (idColumn < 0 || versionColumn < 0 || packageColumn < 0) {
 			return null;
 		}
+
+		TableModel model = table.getModel();
+		int modelRow = table.convertRowIndexToModel(viewRow);
 		Object id = model.getValueAt(modelRow, idColumn);
 		Object version = model.getValueAt(modelRow, versionColumn);
 		Object packageVersion = model.getValueAt(modelRow, packageColumn);

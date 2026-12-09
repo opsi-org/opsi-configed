@@ -25,16 +25,16 @@ public class DepotsList extends JList<String> implements ComponentListener {
 	private List<String> saveV;
 	private Map<String, Map<String, Object>> depotInfo;
 
-	static Comparator<String> depotNameComparator(String configServer) {
-		return Comparator.comparing((String depotName) -> !Objects.equals(depotName, configServer))
-				.thenComparing(String.CASE_INSENSITIVE_ORDER).thenComparing(Comparator.naturalOrder());
-	}
-
 	public DepotsList(ConfigedMain configedMain) {
 		super.setSelectionMode(ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);
 		myListCellRenderer = new DepotListCellRenderer(configedMain);
 		super.setCellRenderer(myListCellRenderer);
 		super.setSelectionModel(new DepotListSelectionModel());
+	}
+
+	static Comparator<String> depotNameComparator(String configServer) {
+		return Comparator.comparing((String depotName) -> !Objects.equals(depotName, configServer))
+				.thenComparing(String.CASE_INSENSITIVE_ORDER).thenComparing(Comparator.naturalOrder());
 	}
 
 	public void setInfo(Map<String, Map<String, Object>> extendedInfo) {

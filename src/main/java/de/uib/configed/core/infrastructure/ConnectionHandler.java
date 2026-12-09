@@ -49,35 +49,11 @@ public class ConnectionHandler {
 		Logging.warning(this, "Connection preflight failed: ", detail);
 		return new ConnectionState(ConnectionState.ERROR, detail);
 	};
-
-	@FunctionalInterface
-	interface PreflightErrorHandler {
-		ConnectionState handle(HttpsURLConnection connection) throws IOException;
-	}
-
-	void setPreflightErrorHandler(PreflightErrorHandler preflightErrorHandler) {
-		this.preflightErrorHandler = preflightErrorHandler;
-	}
-
-	public enum RequestMethod {
-		POST, GET, HEAD
-	}
-
-	private enum PreflightResult {
-		ALLOWED, NOT_CONFIGSERVER, CLIENT_PRINCIPAL, HTTP_ERROR
-	}
-
-	private record PreflightResponse(PreflightResult result, HttpsURLConnection connection) {
-	}
-
 	private Map<PreflightResult, ConnectionInfo> connectionInfoMap = Map.of(PreflightResult.NOT_CONFIGSERVER,
 			new ConnectionInfo("ConnectionHandler.connectionDenied.notConfigserver",
 					"Connection attempt to depot server blocked – only configservers are permitted."),
 			PreflightResult.CLIENT_PRINCIPAL, new ConnectionInfo("ConnectionHandler.connectionDenied.clientPrincipal",
 					"Connection attempt blocked – client credentials are not permitted."));
-
-	record ConnectionInfo(String uiMsgKey, String stateDetail) {
-	}
 
 	/**
 	 * Constructs {@code ConnectionHandler} object with provided information.
@@ -108,6 +84,10 @@ public class ConnectionHandler {
 		this.conStat = new ConnectionState(ConnectionState.STARTED_CONNECTING);
 		this.reporter = ConnectionErrorReporter.getNewInstance(conStat, generalErrorsAllowed);
 		this.notifyUserOfErrors = notifyUserOfErrors;
+	}
+
+	void setPreflightErrorHandler(PreflightErrorHandler preflightErrorHandler) {
+		this.preflightErrorHandler = preflightErrorHandler;
 	}
 
 	/**
@@ -429,5 +409,24 @@ public class ConnectionHandler {
 		message.append(Configed.getResourceValue("ConnectionHandler.stillConnectToServer"));
 
 		return message.toString();
+	}
+
+	@FunctionalInterface
+	interface PreflightErrorHandler {
+		ConnectionState handle(HttpsURLConnection connection) throws IOException;
+	}
+
+	public enum RequestMethod {
+		POST, GET, HEAD
+	}
+
+	private enum PreflightResult {
+		ALLOWED, NOT_CONFIGSERVER, CLIENT_PRINCIPAL, HTTP_ERROR
+	}
+
+	private record PreflightResponse(PreflightResult result, HttpsURLConnection connection) {
+	}
+
+	record ConnectionInfo(String uiMsgKey, String stateDetail) {
 	}
 }
