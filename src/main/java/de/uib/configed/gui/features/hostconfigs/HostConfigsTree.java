@@ -13,11 +13,14 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.NavigableSet;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 import javax.swing.JLabel;
 import javax.swing.JList;
@@ -485,22 +488,24 @@ public class HostConfigsTree extends JPanel implements TreeSelectionListener {
 
 	protected void reload() {
 		ConfigedMain.activateLoadingCursor();
-		// partial reload
-		buildUserConfig();
+		try {
+			// partial reload
+			buildUserConfig();
 
-		Logging.info(this, "reload");
-		TreePath p = tree.getSelectionPath();
-		int row = tree.getRowForPath(p);
+			Logging.info(this, "reload");
+			TreePath p = tree.getSelectionPath();
+			int row = tree.getRowForPath(p);
 
-		actor.reloadData();
-		Logging.debug(this, "reloaded, return to ", p);
-		if (p != null) {
-			tree.setExpandsSelectedPaths(true);
-			tree.setSelectionInterval(row, row);
-			tree.scrollRowToVisible(row);
+			actor.reloadData();
+			Logging.debug(this, "reloaded, return to ", p);
+			if (p != null) {
+				tree.setExpandsSelectedPaths(true);
+				tree.setSelectionInterval(row, row);
+				tree.scrollRowToVisible(row);
+			}
+		} finally {
+			ConfigedMain.deactivateLoadingCursor();
 		}
-
-		ConfigedMain.deactivateLoadingCursor();
 	}
 
 	private void addUser() {
@@ -602,12 +607,62 @@ public class HostConfigsTree extends JPanel implements TreeSelectionListener {
 
 	private void setRoleConfig(String name) {
 		Logging.info(this, "setRoleConfig ", name);
-		PersistenceControllerFactory.getPersistenceController().getDataServices().config.addRoleConfig(name);
+		createConfig(() -> persistenceController.getDataServices().config.addRoleConfig(name),
+				Configed.getResourceValue("HostConfigsTree.creatingRole"), UserConfig.KEY_USER_ROLE_ROOT + ".{", name);
 	}
 
 	private void setUserConfig(String name, String rolename) {
 		Logging.info(this, "setUserConfig ", name, ",", rolename);
-		PersistenceControllerFactory.getPersistenceController().getDataServices().config.addUserConfig(name, rolename);
+		createConfig(() -> persistenceController.getDataServices().config.addUserConfig(name, rolename),
+				Configed.getResourceValue("HostConfigsTree.creatingUser"), UserConfig.START_USER_KEY, name);
+	}
+
+	private void createConfig(Supplier<Boolean> create, String creatingMessage, String keyPrefix, String name) {
+		if (!ChangedDataManager.checkSaveAll(true)) {
+			return;
+		}
+
+		ConfigedMain.getMainFrame().activateLoadingPane(creatingMessage);
+		runCreation(create, () -> {
+			reload();
+			if (!selectCreatedConfig(tree, keyPrefix, name)) {
+				Logging.warning(this, "Created configuration not found in tree: ", keyPrefix, name, "}");
+			}
+		}, () -> ConfigedMain.getMainFrame().deactivateLoadingPane(),
+				error -> Logging.error(this, error, "Failed to create user or role configuration"));
+	}
+
+	static boolean selectCreatedConfig(JTree tree, String keyPrefix, String name) {
+		if (!(tree.getModel() instanceof HostConfigTreeModel model)) {
+			return false;
+		}
+		String key = keyPrefix + name + "}";
+		TreePath path = model.findPath(key.toLowerCase(Locale.ROOT));
+		if (path == null) {
+			path = model.findPath(key);
+		}
+		if (path == null) {
+			return false;
+		}
+		tree.setSelectionPath(path);
+		tree.scrollPathToVisible(path);
+		return true;
+	}
+
+	static void runCreation(Supplier<Boolean> create, Runnable reload, Runnable finish, Consumer<Exception> onError) {
+		SwingUtils.runSwingWorker(create, (Boolean created) -> {
+			try {
+				if (created.booleanValue()) {
+					reload.run();
+				}
+			} finally {
+				finish.run();
+			}
+		}, (Exception error) -> {
+			finish.run();
+			onError.accept(error);
+		});
+
 	}
 
 	public void setOriginalMap(Map<String, Object> originalMap) {

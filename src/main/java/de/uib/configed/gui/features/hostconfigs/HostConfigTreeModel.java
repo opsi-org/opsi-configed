@@ -15,6 +15,7 @@ import java.util.TreeSet;
 
 import javax.swing.tree.DefaultMutableTreeNode;
 import javax.swing.tree.DefaultTreeModel;
+import javax.swing.tree.TreePath;
 
 import de.uib.configed.share.logging.Logging;
 
@@ -40,6 +41,25 @@ public class HostConfigTreeModel extends DefaultTreeModel {
 
 	public void setRootLabel(String s) {
 		((DefaultMutableTreeNode) getRoot()).setUserObject(s);
+	}
+
+	TreePath findPath(String key) {
+		DefaultMutableTreeNode node = rootNode;
+		for (String component : key.split("\\.")) {
+			DefaultMutableTreeNode child = null;
+			for (int i = 0; i < node.getChildCount(); i++) {
+				DefaultMutableTreeNode candidate = (DefaultMutableTreeNode) node.getChildAt(i);
+				if (component.equals(candidate.toString())) {
+					child = candidate;
+					break;
+				}
+			}
+			if (child == null) {
+				return null;
+			}
+			node = child;
+		}
+		return new TreePath(node.getPath());
 	}
 
 	private void generateAllPaths(Set<String> keys) {

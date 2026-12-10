@@ -11,6 +11,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
@@ -374,34 +375,124 @@ public class ConfigDataService extends DataService {
 		return possibleValues;
 	}
 
-	public void addRoleConfig(String name) {
-		String configkey = UserConfig.KEY_USER_ROLE_ROOT + ".{" + name + "}." + UserConfig.HAS_ROLE_ATTRIBUT;
-		addRoleAndUserConfig(configkey, "");
+	public boolean addRoleConfig(String name) {
+		if (!dataServices.exec.doCall(RPCMethodName.CONFIG_CREATE_ROLE, name)) {
+			Logging.error(this, "Failed to create role configuration for ", name);
+			return false;
+		}
+		dataServices.cacheManager.clearCachedData(CacheIdentifier.CONFIG_DEFAULT_VALUES);
+		return true;
 	}
 
-	public void addUserConfig(String name, String rolename) {
-		String configkey = UserConfig.START_USER_KEY + name + "}." + UserConfig.HAS_ROLE_ATTRIBUT;
-		addRoleAndUserConfig(configkey, rolename);
-	}
-
-	private void addRoleAndUserConfig(String configkey, String rolename) {
-		String role = rolename;
-
-		if (role == null) {
-			role = UserConfig.NONE_PROTOTYPE;
+	public boolean addUserConfig(String name, String rolename) {
+		if (!dataServices.exec.doCall(RPCMethodName.CONFIG_CREATE_USER, name)) {
+			Logging.error(this, "Failed to create user configuration for ", name);
+			return false;
 		}
 
-		List<Object> selectedValuesRole = new ArrayList<>();
-		selectedValuesRole.add(role);
+		dataServices.cacheManager.clearCachedData(CacheIdentifier.CONFIG_DEFAULT_VALUES);
+		if (rolename != null && !rolename.isEmpty()) {
+			assignUserRole(name, rolename);
+		}
+		return true;
+	}
 
-		Map<String, Object> itemRole = ConfigUtils.createNOMConfig(ConfigOption.TYPE.UNICODE_CONFIG, configkey,
-				"which role should determine this configuration", false, false, selectedValuesRole, selectedValuesRole);
+	private void assignUserRole(String name, String rolename) {
+		String userPrefix = (UserConfig.START_USER_KEY + name + "}.").toLowerCase(Locale.ROOT);
+		String rolePrefix = (UserConfig.KEY_USER_ROLE_ROOT + ".{" + rolename + "}.").toLowerCase(Locale.ROOT);
+		Map<String, Map<String, Object>> configsById = getConfigsById();
+		Map<String, Object> roleAssignment = configsById.get(userPrefix + UserConfig.HAS_ROLE_ATTRIBUT);
+		if (roleAssignment == null || configsById.keySet().stream().noneMatch(id -> id.startsWith(rolePrefix))) {
+			Logging.error(this, "Missing generated user configuration or role configuration for ", name, ", ",
+					rolename);
+			return;
+		}
 
-		dataServices.exec.doCall(RPCMethodName.CONFIG_UPDATE_OBJECTS, Set.of(itemRole));
+		Map<String, Object> assignment = withDefaultValues(roleAssignment, List.of(rolename));
+		if (assignment.isEmpty()) {
+			return;
+		}
 
-		Map<String, List<Object>> configDefaultValues = getConfigDefaultValuesPD();
-		configDefaultValues.put(configkey, selectedValuesRole);
-		dataServices.cacheManager.setCachedData(CacheIdentifier.CONFIG_DEFAULT_VALUES, configDefaultValues);
+		List<Map<String, Object>> updates = new ArrayList<>();
+		updates.add(assignment);
+		if (addRoleConfigUpdates(configsById, userPrefix, rolePrefix, updates)
+				&& !dataServices.exec.doCall(RPCMethodName.CONFIG_UPDATE_OBJECTS, updates)) {
+			Logging.error(this, "Failed to assign role ", rolename, " to user ", name);
+		}
+	}
+
+	private Map<String, Map<String, Object>> getConfigsById() {
+		List<Map<String, Object>> configs = dataServices.exec.getListOfMaps(RPCMethodName.CONFIG_GET_OBJECTS);
+		Map<String, Map<String, Object>> configsById = new HashMap<>();
+		for (Map<String, Object> config : configs) {
+			Object id = config.get("id") != null ? config.get("id") : config.get("ident");
+			if (id instanceof String configId) {
+				configsById.put(configId, config);
+			}
+		}
+		return configsById;
+	}
+
+	private boolean addRoleConfigUpdates(Map<String, Map<String, Object>> configsById, String userPrefix,
+			String rolePrefix, List<Map<String, Object>> updates) {
+		for (Entry<String, Map<String, Object>> entry : configsById.entrySet()) {
+			if (entry.getKey().startsWith(userPrefix)
+					&& !addRoleConfigUpdate(configsById, entry, userPrefix, rolePrefix, updates)) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private boolean addRoleConfigUpdate(Map<String, Map<String, Object>> configsById,
+			Entry<String, Map<String, Object>> entry, String userPrefix, String rolePrefix,
+			List<Map<String, Object>> updates) {
+		String attribute = entry.getKey().substring(userPrefix.length());
+		if (attribute.equals(UserConfig.HAS_ROLE_ATTRIBUT) || attribute.equals(UserConfig.MODIFICATION_INFO_KEY)) {
+			return true;
+		}
+		Map<String, Object> roleConfig = configsById.get(rolePrefix + attribute);
+		if (roleConfig == null) {
+			String defaultRolePrefix = UserConfig.KEY_USER_ROLE_ROOT + ".{" + UserConfig.DEFAULT_ROLE_NAME + "}.";
+			roleConfig = configsById.get(defaultRolePrefix + attribute);
+		}
+		if (roleConfig != null) {
+			Map<String, Object> updatedConfig = createRoleConfigUpdate(entry.getValue(), roleConfig,
+					rolePrefix + attribute);
+			if (updatedConfig.isEmpty()) {
+				return false;
+			}
+			updates.add(updatedConfig);
+		}
+		return true;
+	}
+
+	private Map<String, Object> createRoleConfigUpdate(Map<String, Object> userConfig, Map<String, Object> roleConfig,
+			String roleConfigId) {
+		if (!(roleConfig.get("defaultValues") instanceof List<?> values)) {
+			Logging.error(this, "Invalid role values for ", roleConfigId);
+			return Map.of();
+		}
+		return withDefaultValues(userConfig, values);
+	}
+
+	private Map<String, Object> withDefaultValues(Map<String, Object> original, List<?> values) {
+		Map<String, Object> config = new HashMap<>(original);
+		Object existingValues = config.get("possibleValues");
+		if (existingValues != null && !(existingValues instanceof List<?>)) {
+			Logging.error(this, "Invalid possible values in config ", config.get("id"));
+			return Map.of();
+		}
+		List<Object> possibleValues = existingValues == null ? new ArrayList<>()
+				: new ArrayList<>((List<?>) existingValues);
+		for (Object value : values) {
+			if (!possibleValues.contains(value)) {
+				possibleValues.add(value);
+			}
+		}
+		config.put("possibleValues", possibleValues);
+		config.put("defaultValues", new ArrayList<>(values));
+		return config;
 	}
 
 	public void deleteSavedSearch(String name) {
