@@ -565,7 +565,8 @@ public class ServerFacade extends AbstractPOJOExecutioner {
 	private boolean isRPCAllowed() {
 		ConnectionState state = getConnectionState();
 		boolean connectionAvailable = state == null || switch (state.getState()) {
-		case ConnectionState.UNDEFINED, ConnectionState.STARTED_CONNECTING, ConnectionState.CONNECTED -> true;
+		case ConnectionState.UNDEFINED, ConnectionState.STARTED_CONNECTING, ConnectionState.CONNECTED,
+				ConnectionState.RETRY_CONNECTION -> true;
 		default -> false;
 		};
 		return connectionAvailable && !isMFARecoveryPending() && ParallelTaskExecutor.isNewTasksAllowed();
