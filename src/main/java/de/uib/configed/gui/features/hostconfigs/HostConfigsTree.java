@@ -46,6 +46,7 @@ import de.uib.configed.core.domain.permission.UserConfig;
 import de.uib.configed.core.domain.permission.UserConfigProducing;
 import de.uib.configed.core.domain.serverdata.OpsiServiceNOMPersistenceController;
 import de.uib.configed.core.domain.serverdata.PersistenceControllerFactory;
+import de.uib.configed.core.infrastructure.ServerFacade;
 import de.uib.configed.gui.ChangedDataManager;
 import de.uib.configed.gui.Configed;
 import de.uib.configed.gui.ConfigedMain;
@@ -513,6 +514,20 @@ public class HostConfigsTree extends JPanel implements TreeSelectionListener {
 	}
 
 	private void addRole() {
+		if (!ServerFacade.getOpsiServerVersionRetriever().isServerVersionAtLeast("4.3.66.9")) {
+			Logging.info(this, "Showing old dialog without roles selection (old opsiconfd version < 4.3.66.9)");
+			JLabel roleLabel = SwingUtils.createBoldLabel("FramingNewRole.textfieldLabel");
+
+			String newUserRole = JOptionPane.showInputDialog(ConfigedMain.getMainFrame(), roleLabel,
+					Configed.getResourceValue("FramingNewRole.title"), JOptionPane.PLAIN_MESSAGE);
+
+			if (newUserRole != null) {
+				setRoleConfig(newUserRole, "");
+			}
+
+			return;
+		}
+
 		addRoleOrUser(true);
 	}
 

@@ -23,6 +23,7 @@ import de.uib.configed.core.domain.serverdata.OpsiServiceNOMPersistenceControlle
 import de.uib.configed.core.domain.serverdata.RPCMethodName;
 import de.uib.configed.core.domain.serverdata.reload.ReloadEvent;
 import de.uib.configed.core.infrastructure.POJOReMapper;
+import de.uib.configed.core.infrastructure.ServerFacade;
 import de.uib.configed.gui.type.ConfigName2ConfigValue;
 import de.uib.configed.gui.type.ConfigOption;
 import de.uib.configed.gui.type.ConfigOption.TYPE;
@@ -375,15 +376,32 @@ public class ConfigDataService extends DataService {
 	}
 
 	public boolean addRoleConfig(String name, String rolename) {
+		if (!ServerFacade.getOpsiServerVersionRetriever().isServerVersionAtLeast("4.3.66.9")) {
+			Logging.info(this,
+					"Can't use config_createRole (old opsiconfd version < 4.3.66.9), falling back to addRoleAndUserConfig");
+			String configkey = UserConfig.KEY_USER_ROLE_ROOT + ".{" + name + "}." + UserConfig.HAS_ROLE_ATTRIBUT;
+			addRoleAndUserConfig(configkey, "");
+			return true;
+		}
+
 		if (!dataServices.exec.doCall(RPCMethodName.CONFIG_CREATE_ROLE, name, rolename)) {
 			Logging.error(this, "Failed to create role configuration for ", name);
 			return false;
 		}
+
 		dataServices.cacheManager.clearCachedData(CacheIdentifier.CONFIG_DEFAULT_VALUES);
 		return true;
 	}
 
 	public boolean addUserConfig(String name, String rolename) {
+		if (!ServerFacade.getOpsiServerVersionRetriever().isServerVersionAtLeast("4.3.66.9")) {
+			Logging.info(this,
+					"Can't use config_createUser (old opsiconfd version < 4.3.66.9), falling back to addRoleAndUserConfig");
+			String configkey = UserConfig.KEY_USER_ROLE_ROOT + ".{" + name + "}." + UserConfig.HAS_ROLE_ATTRIBUT;
+			addRoleAndUserConfig(configkey, rolename);
+			return true;
+		}
+
 		if (!dataServices.exec.doCall(RPCMethodName.CONFIG_CREATE_USER, name, rolename)) {
 			Logging.error(this, "Failed to create user configuration for ", name);
 			return false;
@@ -391,6 +409,26 @@ public class ConfigDataService extends DataService {
 
 		dataServices.cacheManager.clearCachedData(CacheIdentifier.CONFIG_DEFAULT_VALUES);
 		return true;
+	}
+
+	private void addRoleAndUserConfig(String configkey, String rolename) {
+		String role = rolename;
+
+		if (role == null) {
+			role = UserConfig.NONE_PROTOTYPE;
+		}
+
+		List<Object> selectedValuesRole = new ArrayList<>();
+		selectedValuesRole.add(role);
+
+		Map<String, Object> itemRole = ConfigUtils.createNOMConfig(ConfigOption.TYPE.UNICODE_CONFIG, configkey,
+				"which role should determine this configuration", false, false, selectedValuesRole, selectedValuesRole);
+
+		dataServices.exec.doCall(RPCMethodName.CONFIG_UPDATE_OBJECTS, Set.of(itemRole));
+
+		Map<String, List<Object>> configDefaultValues = getConfigDefaultValuesPD();
+		configDefaultValues.put(configkey, selectedValuesRole);
+		dataServices.cacheManager.setCachedData(CacheIdentifier.CONFIG_DEFAULT_VALUES, configDefaultValues);
 	}
 
 	public void deleteSavedSearch(String name) {
