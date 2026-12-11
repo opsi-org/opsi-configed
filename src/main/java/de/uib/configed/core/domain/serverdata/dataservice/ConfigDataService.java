@@ -374,8 +374,8 @@ public class ConfigDataService extends DataService {
 		return possibleValues;
 	}
 
-	public boolean addRoleConfig(String name) {
-		if (!dataServices.exec.doCall(RPCMethodName.CONFIG_CREATE_ROLE, name)) {
+	public boolean addRoleConfig(String name, String rolename) {
+		if (!dataServices.exec.doCall(RPCMethodName.CONFIG_CREATE_ROLE, name, rolename)) {
 			Logging.error(this, "Failed to create role configuration for ", name);
 			return false;
 		}

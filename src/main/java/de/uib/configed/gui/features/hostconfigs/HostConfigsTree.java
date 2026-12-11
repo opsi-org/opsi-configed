@@ -509,41 +509,52 @@ public class HostConfigsTree extends JPanel implements TreeSelectionListener {
 	}
 
 	private void addUser() {
-		JLabel userLabel = SwingUtils.createBoldLabel("FramingNewUser.textfieldLabel");
+		addRoleOrUser(false);
+	}
 
-		JTextField userField = new JTextField();
+	private void addRole() {
+		addRoleOrUser(true);
+	}
 
-		JLabel userRolesLabel = SwingUtils.createBoldLabel("FramingNewUser.listLabel");
-		userRolesLabel.setToolTipText(Configed.getResourceValue("FramingNewUser.listLabel.ToolTip"));
+	private void addRoleOrUser(boolean creatingRole) {
+		JLabel nameLabel = SwingUtils
+				.createBoldLabel(creatingRole ? "FramingNewRole.textfieldLabel" : "FramingNewUser.textfieldLabel");
 
-		JList<String> userRolesList = new JList<>(theRoles.toArray(new String[0]));
+		JTextField nameField = new JTextField();
+
+		JLabel rolesLabel = SwingUtils.createBoldLabel("FramingBindRole.listLabel");
+		rolesLabel.setToolTipText(Configed.getResourceValue("FramingBindRole.listLabel.ToolTip"));
+
+		JList<String> rolesList = new JList<>(theRoles.toArray(new String[0]));
 
 		// With this call all the elements will have a fixed height. Also the empty entry
-		userRolesList.setFixedCellHeight((Integer) UIManager.get("Table.rowHeight"));
+		rolesList.setFixedCellHeight((Integer) UIManager.get("Table.rowHeight"));
 
-		JScrollPane userRolesScrollPane = new JScrollPane(userRolesList);
+		JScrollPane rolesScrollPane = new JScrollPane(rolesList);
 
-		if (userRolesList.getModel().getSize() > 0) {
-			userRolesList.setSelectedIndex(0);
+		if (rolesList.getModel().getSize() > 0) {
+			rolesList.setSelectedIndex(0);
 		}
-		userRolesList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+		rolesList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 
 		JPanel panel = new JPanel(new MigLayout("insets 0, fillx, wrap 1", "[]", "[]0"));
 
-		panel.add(userLabel);
-		panel.add(userField, "growx");
+		panel.add(nameLabel);
+		panel.add(nameField, "growx");
 
-		panel.add(userRolesLabel, "gapy " + Globals.GAP_SIZE);
-		panel.add(userRolesScrollPane, "grow");
+		panel.add(rolesLabel, "gapy " + Globals.GAP_SIZE);
+		panel.add(rolesScrollPane, "grow");
 
 		int answer = JOptionPane.showConfirmDialog(ConfigedMain.getMainFrame(), panel,
-				Configed.getResourceValue("FramingNewUser.title"), JOptionPane.OK_CANCEL_OPTION,
-				JOptionPane.PLAIN_MESSAGE);
+				Configed.getResourceValue(creatingRole ? "FramingNewRole.title" : "FramingNewUser.title"),
+				JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
 
 		if (answer == JOptionPane.OK_OPTION) {
-			Logging.info(this, "addUser action, result Text ", userField.getText());
-			Logging.info(this, "addUser action, result listelement ", userRolesList.getSelectedValue());
-			setUserConfig(userField.getText(), userRolesList.getSelectedValue());
+			if (creatingRole) {
+				setRoleConfig(nameField.getText(), rolesList.getSelectedValue());
+			} else {
+				setUserConfig(nameField.getText(), rolesList.getSelectedValue());
+			}
 		}
 	}
 
@@ -554,17 +565,6 @@ public class HostConfigsTree extends JPanel implements TreeSelectionListener {
 				persistenceController.getDataServices().group.getProductGroupsPD().keySet(),
 				persistenceController.getDataServices().config.getConfigDefaultValuesPD(),
 				persistenceController.getDataServices().config.getConfigOptionsPD()).produce();
-	}
-
-	private void addRole() {
-		JLabel roleLabel = SwingUtils.createBoldLabel("FramingNewRole.textfieldLabel");
-
-		String newUserRole = JOptionPane.showInputDialog(ConfigedMain.getMainFrame(), roleLabel,
-				Configed.getResourceValue("FramingNewRole.title"), JOptionPane.PLAIN_MESSAGE);
-
-		if (newUserRole != null) {
-			setRoleConfig(newUserRole);
-		}
 	}
 
 	private void deleteUser() {
@@ -605,9 +605,9 @@ public class HostConfigsTree extends JPanel implements TreeSelectionListener {
 		return selectedNode.equals(obj);
 	}
 
-	private void setRoleConfig(String name) {
-		Logging.info(this, "setRoleConfig ", name);
-		createConfig(() -> persistenceController.getDataServices().config.addRoleConfig(name),
+	private void setRoleConfig(String name, String rolename) {
+		Logging.info(this, "setRoleConfig ", name, ",", rolename);
+		createConfig(() -> persistenceController.getDataServices().config.addRoleConfig(name, rolename),
 				Configed.getResourceValue("HostConfigsTree.creatingRole"), UserConfig.KEY_USER_ROLE_ROOT + ".{", name);
 	}
 
