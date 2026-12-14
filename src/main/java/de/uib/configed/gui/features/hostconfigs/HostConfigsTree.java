@@ -623,27 +623,27 @@ public class HostConfigsTree extends JPanel implements TreeSelectionListener {
 	private void setRoleConfig(String name, String rolename) {
 		Logging.info(this, "setRoleConfig ", name, ",", rolename);
 		createConfig(() -> persistenceController.getDataServices().config.addRoleConfig(name, rolename),
-				Configed.getResourceValue("HostConfigsTree.creatingRole"), UserConfig.KEY_USER_ROLE_ROOT + ".{", name);
+				UserConfig.KEY_USER_ROLE_ROOT + ".{", name);
 	}
 
 	private void setUserConfig(String name, String rolename) {
 		Logging.info(this, "setUserConfig ", name, ",", rolename);
 		createConfig(() -> persistenceController.getDataServices().config.addUserConfig(name, rolename),
-				Configed.getResourceValue("HostConfigsTree.creatingUser"), UserConfig.START_USER_KEY, name);
+				UserConfig.START_USER_KEY, name);
 	}
 
-	private void createConfig(Supplier<Boolean> create, String creatingMessage, String keyPrefix, String name) {
+	private void createConfig(Supplier<Boolean> create, String keyPrefix, String name) {
 		if (!ChangedDataManager.checkSaveAll(true)) {
 			return;
 		}
 
-		ConfigedMain.getMainFrame().activateLoadingPane(creatingMessage);
+		ConfigedMain.getMainFrame().activateLoadingCursor();
 		runCreation(create, () -> {
 			reload();
 			if (!selectCreatedConfig(tree, keyPrefix, name)) {
 				Logging.warning(this, "Created configuration not found in tree: ", keyPrefix, name, "}");
 			}
-		}, () -> ConfigedMain.getMainFrame().deactivateLoadingPane(),
+		}, () -> ConfigedMain.getMainFrame().deactivateLoadingCursor(),
 				error -> Logging.error(this, error, "Failed to create user or role configuration"));
 	}
 
