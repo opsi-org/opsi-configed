@@ -23,6 +23,7 @@ import de.uib.configed.core.domain.serverdata.OpsiServiceNOMPersistenceControlle
 import de.uib.configed.core.domain.serverdata.RPCMethodName;
 import de.uib.configed.core.domain.serverdata.reload.ReloadEvent;
 import de.uib.configed.core.infrastructure.POJOReMapper;
+import de.uib.configed.core.infrastructure.ServerFacade;
 import de.uib.configed.gui.type.ConfigName2ConfigValue;
 import de.uib.configed.gui.type.ConfigOption;
 import de.uib.configed.gui.type.ConfigOption.TYPE;
@@ -374,14 +375,40 @@ public class ConfigDataService extends DataService {
 		return possibleValues;
 	}
 
-	public void addRoleConfig(String name) {
-		String configkey = UserConfig.KEY_USER_ROLE_ROOT + ".{" + name + "}." + UserConfig.HAS_ROLE_ATTRIBUT;
-		addRoleAndUserConfig(configkey, "");
+	public boolean addRoleConfig(String name, String rolename) {
+		if (!ServerFacade.getOpsiServerVersionRetriever().isServerVersionAtLeast("4.3.66.9")) {
+			Logging.info(this,
+					"Can't use config_createRole (old opsiconfd version < 4.3.66.9), falling back to addRoleAndUserConfig");
+			String configkey = UserConfig.KEY_USER_ROLE_ROOT + ".{" + name + "}." + UserConfig.HAS_ROLE_ATTRIBUT;
+			addRoleAndUserConfig(configkey, "");
+			return true;
+		}
+
+		if (!dataServices.exec.doCall(RPCMethodName.CONFIG_CREATE_ROLE, name, rolename)) {
+			Logging.error(this, "Failed to create role configuration for ", name);
+			return false;
+		}
+
+		dataServices.cacheManager.clearCachedData(CacheIdentifier.CONFIG_DEFAULT_VALUES);
+		return true;
 	}
 
-	public void addUserConfig(String name, String rolename) {
-		String configkey = UserConfig.START_USER_KEY + name + "}." + UserConfig.HAS_ROLE_ATTRIBUT;
-		addRoleAndUserConfig(configkey, rolename);
+	public boolean addUserConfig(String name, String rolename) {
+		if (!ServerFacade.getOpsiServerVersionRetriever().isServerVersionAtLeast("4.3.66.9")) {
+			Logging.info(this,
+					"Can't use config_createUser (old opsiconfd version < 4.3.66.9), falling back to addRoleAndUserConfig");
+			String configkey = UserConfig.KEY_USER_ROLE_ROOT + ".{" + name + "}." + UserConfig.HAS_ROLE_ATTRIBUT;
+			addRoleAndUserConfig(configkey, rolename);
+			return true;
+		}
+
+		if (!dataServices.exec.doCall(RPCMethodName.CONFIG_CREATE_USER, name, rolename)) {
+			Logging.error(this, "Failed to create user configuration for ", name);
+			return false;
+		}
+
+		dataServices.cacheManager.clearCachedData(CacheIdentifier.CONFIG_DEFAULT_VALUES);
+		return true;
 	}
 
 	private void addRoleAndUserConfig(String configkey, String rolename) {

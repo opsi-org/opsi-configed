@@ -13,11 +13,14 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.NavigableSet;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 import javax.swing.JLabel;
 import javax.swing.JList;
@@ -43,6 +46,7 @@ import de.uib.configed.core.domain.permission.UserConfig;
 import de.uib.configed.core.domain.permission.UserConfigProducing;
 import de.uib.configed.core.domain.serverdata.OpsiServiceNOMPersistenceController;
 import de.uib.configed.core.domain.serverdata.PersistenceControllerFactory;
+import de.uib.configed.core.infrastructure.ServerFacade;
 import de.uib.configed.gui.ChangedDataManager;
 import de.uib.configed.gui.Configed;
 import de.uib.configed.gui.ConfigedMain;
@@ -485,60 +489,87 @@ public class HostConfigsTree extends JPanel implements TreeSelectionListener {
 
 	protected void reload() {
 		ConfigedMain.activateLoadingCursor();
-		// partial reload
-		buildUserConfig();
+		try {
+			// partial reload
+			buildUserConfig();
 
-		Logging.info(this, "reload");
-		TreePath p = tree.getSelectionPath();
-		int row = tree.getRowForPath(p);
+			Logging.info(this, "reload");
+			TreePath p = tree.getSelectionPath();
+			int row = tree.getRowForPath(p);
 
-		actor.reloadData();
-		Logging.debug(this, "reloaded, return to ", p);
-		if (p != null) {
-			tree.setExpandsSelectedPaths(true);
-			tree.setSelectionInterval(row, row);
-			tree.scrollRowToVisible(row);
+			actor.reloadData();
+			Logging.debug(this, "reloaded, return to ", p);
+			if (p != null) {
+				tree.setExpandsSelectedPaths(true);
+				tree.setSelectionInterval(row, row);
+				tree.scrollRowToVisible(row);
+			}
+		} finally {
+			ConfigedMain.deactivateLoadingCursor();
 		}
-
-		ConfigedMain.deactivateLoadingCursor();
 	}
 
 	private void addUser() {
-		JLabel userLabel = SwingUtils.createBoldLabel("FramingNewUser.textfieldLabel");
+		addRoleOrUser(false);
+	}
 
-		JTextField userField = new JTextField();
+	private void addRole() {
+		if (!ServerFacade.getOpsiServerVersionRetriever().isServerVersionAtLeast("4.3.66.9")) {
+			Logging.info(this, "Showing old dialog without roles selection (old opsiconfd version < 4.3.66.9)");
+			JLabel roleLabel = SwingUtils.createBoldLabel("FramingNewRole.textfieldLabel");
 
-		JLabel userRolesLabel = SwingUtils.createBoldLabel("FramingNewUser.listLabel");
-		userRolesLabel.setToolTipText(Configed.getResourceValue("FramingNewUser.listLabel.ToolTip"));
+			String newUserRole = JOptionPane.showInputDialog(ConfigedMain.getMainFrame(), roleLabel,
+					Configed.getResourceValue("FramingNewRole.title"), JOptionPane.PLAIN_MESSAGE);
 
-		JList<String> userRolesList = new JList<>(theRoles.toArray(new String[0]));
+			if (newUserRole != null) {
+				setRoleConfig(newUserRole, "");
+			}
+
+			return;
+		}
+
+		addRoleOrUser(true);
+	}
+
+	private void addRoleOrUser(boolean creatingRole) {
+		JLabel nameLabel = SwingUtils
+				.createBoldLabel(creatingRole ? "FramingNewRole.textfieldLabel" : "FramingNewUser.textfieldLabel");
+
+		JTextField nameField = new JTextField();
+
+		JLabel rolesLabel = SwingUtils.createBoldLabel("FramingBindRole.listLabel");
+		rolesLabel.setToolTipText(Configed.getResourceValue("FramingBindRole.listLabel.ToolTip"));
+
+		JList<String> rolesList = new JList<>(theRoles.toArray(new String[0]));
 
 		// With this call all the elements will have a fixed height. Also the empty entry
-		userRolesList.setFixedCellHeight((Integer) UIManager.get("Table.rowHeight"));
+		rolesList.setFixedCellHeight((Integer) UIManager.get("Table.rowHeight"));
 
-		JScrollPane userRolesScrollPane = new JScrollPane(userRolesList);
+		JScrollPane rolesScrollPane = new JScrollPane(rolesList);
 
-		if (userRolesList.getModel().getSize() > 0) {
-			userRolesList.setSelectedIndex(0);
+		if (rolesList.getModel().getSize() > 0) {
+			rolesList.setSelectedIndex(0);
 		}
-		userRolesList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+		rolesList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 
 		JPanel panel = new JPanel(new MigLayout("insets 0, fillx, wrap 1", "[]", "[]0"));
 
-		panel.add(userLabel);
-		panel.add(userField, "growx");
+		panel.add(nameLabel);
+		panel.add(nameField, "growx");
 
-		panel.add(userRolesLabel, "gapy " + Globals.GAP_SIZE);
-		panel.add(userRolesScrollPane, "grow");
+		panel.add(rolesLabel, "gapy " + Globals.GAP_SIZE);
+		panel.add(rolesScrollPane, "grow");
 
 		int answer = JOptionPane.showConfirmDialog(ConfigedMain.getMainFrame(), panel,
-				Configed.getResourceValue("FramingNewUser.title"), JOptionPane.OK_CANCEL_OPTION,
-				JOptionPane.PLAIN_MESSAGE);
+				Configed.getResourceValue(creatingRole ? "FramingNewRole.title" : "FramingNewUser.title"),
+				JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
 
 		if (answer == JOptionPane.OK_OPTION) {
-			Logging.info(this, "addUser action, result Text ", userField.getText());
-			Logging.info(this, "addUser action, result listelement ", userRolesList.getSelectedValue());
-			setUserConfig(userField.getText(), userRolesList.getSelectedValue());
+			if (creatingRole) {
+				setRoleConfig(nameField.getText(), rolesList.getSelectedValue());
+			} else {
+				setUserConfig(nameField.getText(), rolesList.getSelectedValue());
+			}
 		}
 	}
 
@@ -549,17 +580,6 @@ public class HostConfigsTree extends JPanel implements TreeSelectionListener {
 				persistenceController.getDataServices().group.getProductGroupsPD().keySet(),
 				persistenceController.getDataServices().config.getConfigDefaultValuesPD(),
 				persistenceController.getDataServices().config.getConfigOptionsPD()).produce();
-	}
-
-	private void addRole() {
-		JLabel roleLabel = SwingUtils.createBoldLabel("FramingNewRole.textfieldLabel");
-
-		String newUserRole = JOptionPane.showInputDialog(ConfigedMain.getMainFrame(), roleLabel,
-				Configed.getResourceValue("FramingNewRole.title"), JOptionPane.PLAIN_MESSAGE);
-
-		if (newUserRole != null) {
-			setRoleConfig(newUserRole);
-		}
 	}
 
 	private void deleteUser() {
@@ -600,14 +620,64 @@ public class HostConfigsTree extends JPanel implements TreeSelectionListener {
 		return selectedNode.equals(obj);
 	}
 
-	private void setRoleConfig(String name) {
-		Logging.info(this, "setRoleConfig ", name);
-		PersistenceControllerFactory.getPersistenceController().getDataServices().config.addRoleConfig(name);
+	private void setRoleConfig(String name, String rolename) {
+		Logging.info(this, "setRoleConfig ", name, ",", rolename);
+		createConfig(() -> persistenceController.getDataServices().config.addRoleConfig(name, rolename),
+				UserConfig.KEY_USER_ROLE_ROOT + ".{", name);
 	}
 
 	private void setUserConfig(String name, String rolename) {
 		Logging.info(this, "setUserConfig ", name, ",", rolename);
-		PersistenceControllerFactory.getPersistenceController().getDataServices().config.addUserConfig(name, rolename);
+		createConfig(() -> persistenceController.getDataServices().config.addUserConfig(name, rolename),
+				UserConfig.START_USER_KEY, name);
+	}
+
+	private void createConfig(Supplier<Boolean> create, String keyPrefix, String name) {
+		if (!ChangedDataManager.checkSaveAll(true)) {
+			return;
+		}
+
+		ConfigedMain.getMainFrame().activateLoadingCursor();
+		runCreation(create, () -> {
+			reload();
+			if (!selectCreatedConfig(tree, keyPrefix, name)) {
+				Logging.warning(this, "Created configuration not found in tree: ", keyPrefix, name, "}");
+			}
+		}, () -> ConfigedMain.getMainFrame().deactivateLoadingCursor(),
+				error -> Logging.error(this, error, "Failed to create user or role configuration"));
+	}
+
+	static boolean selectCreatedConfig(JTree tree, String keyPrefix, String name) {
+		if (!(tree.getModel() instanceof HostConfigTreeModel model)) {
+			return false;
+		}
+		String key = keyPrefix + name + "}";
+		TreePath path = model.findPath(key.toLowerCase(Locale.ROOT));
+		if (path == null) {
+			path = model.findPath(key);
+		}
+		if (path == null) {
+			return false;
+		}
+		tree.setSelectionPath(path);
+		tree.scrollPathToVisible(path);
+		return true;
+	}
+
+	static void runCreation(Supplier<Boolean> create, Runnable reload, Runnable finish, Consumer<Exception> onError) {
+		SwingUtils.runSwingWorker(create, (Boolean created) -> {
+			try {
+				if (created.booleanValue()) {
+					reload.run();
+				}
+			} finally {
+				finish.run();
+			}
+		}, (Exception error) -> {
+			finish.run();
+			onError.accept(error);
+		});
+
 	}
 
 	public void setOriginalMap(Map<String, Object> originalMap) {
