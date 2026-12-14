@@ -1,8 +1,8 @@
 project:
   name: opsi-configed
   summary: opsi-configed management interface
-  description: opsi-configed management interface for the client management 
-    system opsi
+  description: opsi-configed management interface for the client management system
+    opsi
   homepage: https://www.opsi.org
   maintainer: UIB GmbH info@uib.de
   licenses:
