@@ -14,6 +14,7 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 import javax.swing.JComponent;
+import javax.swing.JMenu;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.ScrollPaneConstants;
@@ -167,6 +168,10 @@ public class GenericTableViewComponent
 
 	public List<TableColumnConfig> getVisibleColumns() {
 		return model.getVisibleColumns();
+	}
+
+	public JMenu createColumnVisibilityMenu(String title) {
+		return table.createColumnVisibilityMenu(title);
 	}
 
 	// Remove later (exists only for compatibility with old code)
