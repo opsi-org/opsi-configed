@@ -80,7 +80,7 @@ public class PanelProductProperties extends AbstractConfigurationTab {
 		paneProducts = new PaneProducts(columnNames, panelEditProperties, propertiesPanel);
 		JTable table = paneProducts.getGenEditTable();
 		productTableIcons = new ProductTableIcons(table, paneProducts.getTheScrollpane().getViewport(),
-				persistenceController.getDataServices().product::getProductIcons,
+				persistenceController.getDataServices().product.getProductIconCache(),
 				row -> productAt(table, row, columnNames));
 		paneProducts.setTableModel(model);
 		paneProducts.getGenEditTable().setSelectionMode(ListSelectionModel.SINGLE_SELECTION);

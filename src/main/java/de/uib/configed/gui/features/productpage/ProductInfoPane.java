@@ -77,7 +77,7 @@ public class ProductInfoPane extends JSplitPane {
 		jLabelProductID = new ProductIdField();
 		productIconLabel = new JLabel();
 		productIconLoader = new ProductIconLoader(productIconLabel,
-				persistenceController.getDataServices().product::getProductIcons);
+				persistenceController.getDataServices().product.getProductIconCache());
 		jLabelProductVersion = new JTextField();
 		jLabelLabelProductVersion = new JLabel(Configed.getResourceValue("ProductInfoPane.jLabelProductVersion"));
 
