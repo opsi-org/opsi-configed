@@ -100,7 +100,7 @@ public class ProductTable {
 		JTable table = tableViewComponent.getTable();
 		table.setRowHeight(Math.max(table.getRowHeight(), ProductTableIcons.ICON_SIZE + 4));
 		productTableIcons = new ProductTableIcons(table, ((JScrollPane) component).getViewport(),
-				persistenceController.getDataServices().product::getProductIcons);
+				persistenceController.getDataServices().product.getProductIconCache());
 
 		this.extractor = new ProductTableExtractor(tableViewComponent);
 

@@ -55,7 +55,10 @@ public class DefaultDataReloadHandler extends AbstractReloadHandler {
 		});
 		eventHandlers.put(CacheIdentifier.PRODUCT_PROPERTY_STATES.toString(),
 				(Void v) -> dataServices.cacheManager.clearCachedData(CacheIdentifier.PRODUCT_PROPERTY_STATES));
-		eventHandlers.put(CacheIdentifier.ALL_DATA.toString(), (Void v) -> dataServices.cacheManager.clearForReload());
+		eventHandlers.put(CacheIdentifier.ALL_DATA.toString(), (Void v) -> {
+			dataServices.product.getProductIconCache().clear();
+			dataServices.cacheManager.clearForReload();
+		});
 		eventHandlers.put(CacheIdentifier.LICENSES.toString(), (Void v) -> {
 			dataServices.cacheManager.clearCachedData(CacheIdentifier.LICENSES);
 			dataServices.license.retrieveLicensesPD();

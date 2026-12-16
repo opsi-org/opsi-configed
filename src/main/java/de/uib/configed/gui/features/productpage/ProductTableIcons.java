@@ -15,11 +15,9 @@ import java.awt.event.HierarchyEvent;
 import java.beans.PropertyChangeEvent;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.function.Function;
 import java.util.function.IntFunction;
 
 import javax.swing.ImageIcon;
@@ -31,6 +29,7 @@ import javax.swing.SwingUtilities;
 import javax.swing.event.RowSorterListener;
 
 import de.uib.configed.core.domain.productstate.ProductState;
+import de.uib.configed.core.domain.serverdata.dataservice.ProductIconCache;
 import de.uib.configed.gui.share.SwingUtils;
 import de.uib.configed.gui.share.table.gui.ColorTableCellRenderer;
 import de.uib.configed.share.logging.Logging;
@@ -64,27 +63,30 @@ class ProductTableIcons {
 
 	private final JTable table;
 	private final JViewport viewport;
-	private final Function<String, List<Map<String, Object>>> fetchIcons;
+	private final ProductIconCache icons;
 	private final IntFunction<ProductKey> rowProduct;
 	private final Map<ProductKey, Optional<ImageIcon>> cache = new HashMap<>();
 	private final Set<Request> pending = new HashSet<>();
-	private final RowSorterListener sorterListener = event -> scheduleVisibleRows();
+	private final Set<ProductKey> failed = new HashSet<>();
+	private final RowSorterListener sorterListener = event -> retryVisibleRows();
 	private Map<String, ProductKey> products = Map.of();
 	private long generation;
+	private long cacheGeneration;
 	private boolean scheduled;
 
-	ProductTableIcons(JTable table, JViewport viewport, Function<String, List<Map<String, Object>>> fetchIcons) {
-		this(table, viewport, fetchIcons, null);
+	ProductTableIcons(JTable table, JViewport viewport, ProductIconCache icons) {
+		this(table, viewport, icons, null);
 	}
 
-	ProductTableIcons(JTable table, JViewport viewport, Function<String, List<Map<String, Object>>> fetchIcons,
+	ProductTableIcons(JTable table, JViewport viewport, ProductIconCache icons,
 			IntFunction<ProductKey> rowProduct) {
 		this.table = table;
 		this.viewport = viewport;
-		this.fetchIcons = fetchIcons;
+		this.icons = icons;
+		cacheGeneration = icons.generation();
 		this.rowProduct = rowProduct == null ? this::productFromMap : rowProduct;
-		viewport.addChangeListener(event -> scheduleVisibleRows());
-		table.addPropertyChangeListener("model", event -> scheduleVisibleRows());
+		viewport.addChangeListener(event -> retryVisibleRows());
+		table.addPropertyChangeListener("model", event -> retryVisibleRows());
 		table.addPropertyChangeListener("rowSorter", (PropertyChangeEvent event) -> {
 			if (event.getOldValue() instanceof RowSorter<?> oldSorter) {
 				oldSorter.removeRowSorterListener(sorterListener);
@@ -92,20 +94,20 @@ class ProductTableIcons {
 			if (event.getNewValue() instanceof RowSorter<?> newSorter) {
 				newSorter.addRowSorterListener(sorterListener);
 			}
-			scheduleVisibleRows();
+			retryVisibleRows();
 		});
 		if (table.getRowSorter() != null) {
 			table.getRowSorter().addRowSorterListener(sorterListener);
 		}
 		table.addHierarchyListener((HierarchyEvent event) -> {
 			if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0) {
-				scheduleVisibleRows();
+				retryVisibleRows();
 			}
 		});
 		viewport.addComponentListener(new ComponentAdapter() {
 			@Override
 			public void componentResized(ComponentEvent event) {
-				scheduleVisibleRows();
+				retryVisibleRows();
 			}
 		});
 	}
@@ -125,11 +127,13 @@ class ProductTableIcons {
 
 	void invalidate() {
 		cache.clear();
+		failed.clear();
 		generation++;
 		scheduleVisibleRows();
 	}
 
 	ImageIcon getIcon(int viewRow) {
+		checkCacheGeneration();
 		ProductKey product = productAt(viewRow);
 		return cache.getOrDefault(product, Optional.empty()).orElse(null);
 	}
@@ -160,7 +164,13 @@ class ProductTableIcons {
 		}
 	}
 
+	private void retryVisibleRows() {
+		failed.clear();
+		scheduleVisibleRows();
+	}
+
 	private void loadVisibleRows() {
+		checkCacheGeneration();
 		if (!table.isShowing() || table.getRowCount() == 0 || viewport.getWidth() <= 0 || viewport.getHeight() <= 0) {
 			return;
 		}
@@ -176,7 +186,7 @@ class ProductTableIcons {
 		for (int row = first; row <= last && pending.size() < MAX_REQUESTS; row++) {
 			ProductKey product = productAt(row);
 			Request request = new Request(product, generation);
-			if (product != null && !cache.containsKey(product) && pending.add(request)) {
+			if (product != null && !cache.containsKey(product) && !failed.contains(product) && pending.add(request)) {
 				load(request);
 			}
 		}
@@ -185,20 +195,33 @@ class ProductTableIcons {
 	private void load(Request request) {
 		ProductKey product = request.product();
 		SwingUtils.runSwingWorker(() -> {
-			return ProductIconLoader.decodeIcon(fetchIcons.apply(product.id()), product.id(),
-					product.productVersion(), product.packageVersion(), ICON_SIZE);
-		}, (ImageIcon icon) -> finish(request, icon), (Exception error) -> {
+			return ProductIconLoader.scaleIcon(icons.get(product.id(), product.productVersion(),
+					product.packageVersion()), ICON_SIZE);
+		}, (ImageIcon icon) -> finish(request, icon, false), (Exception error) -> {
 			Logging.warning(this, error, "Could not load product icon for ", product.id());
-			finish(request, null);
+			finish(request, null, true);
 		});
 	}
 
-	private void finish(Request request, ImageIcon icon) {
+	private void finish(Request request, ImageIcon icon, boolean loadFailed) {
 		pending.remove(request);
+		checkCacheGeneration();
 		if (request.generation() == generation) {
-			cache.put(request.product(), Optional.ofNullable(icon));
+			if (loadFailed) {
+				failed.add(request.product());
+			} else {
+				cache.put(request.product(), Optional.ofNullable(icon));
+			}
 			table.repaint();
 		}
 		scheduleVisibleRows();
+	}
+
+	private void checkCacheGeneration() {
+		long currentGeneration = icons.generation();
+		if (cacheGeneration != currentGeneration) {
+			cacheGeneration = currentGeneration;
+			invalidate();
+		}
 	}
 }

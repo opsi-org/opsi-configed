@@ -67,6 +67,7 @@ public class ProductDataService extends DataService {
 	private List<Map<String, Object>> updateProductOnClientItems;
 	private List<Map<String, Object>> productPropertyStateUpdateCollection;
 	private List<Map<String, Object>> productPropertyStateDeleteCollection;
+	private final ProductIconCache productIconCache = new ProductIconCache(this::getProductIcons);
 
 	public ProductDataService(DataServices dataServices) {
 		super(dataServices);
@@ -76,16 +77,46 @@ public class ProductDataService extends DataService {
 		return getProductIcons(dataServices.exec, ServerFacade.getOpsiServerVersionRetriever(), productId);
 	}
 
+	public ProductIconCache getProductIconCache() {
+		return productIconCache;
+	}
+
 	static List<Map<String, Object>> getProductIcons(AbstractPOJOExecutioner exec,
 			OpsiServerVersionRetriever versionRetriever, String productId) {
-		if (versionRetriever == null) {
-			Logging.warning(ProductDataService.class, "Cannot load product icons: server version is unavailable");
-			return List.of();
+		if (versionRetriever == null || versionRetriever.getServerVersion() == null
+				|| !versionRetriever.getServerVersion().matches("\\d+(\\.\\d+)*")) {
+			throw new IllegalStateException("Cannot load product icons: server version is unavailable");
 		}
 		if (!versionRetriever.isServerVersionAtLeast("4.3.66.0")) {
 			return List.of();
 		}
-		return exec.getListOfMaps(RPCMethodName.PRODUCT_ICON_GET_OBJECTS, List.of(), Map.of("productId", productId));
+		Map<String, Object> response = exec.retrieveResponse(RPCMethodName.PRODUCT_ICON_GET_OBJECTS,
+				new Object[] { List.of(), Map.of("productId", productId) });
+		if (response == null) {
+			throw new IllegalStateException("No response while loading product icons");
+		}
+		if (response.get("error") != null) {
+			String error = exec.getErrorFromResponse(response);
+			throw new IllegalStateException("Server error while loading product icons" + (error == null ? "" : error));
+		}
+		if (!(response.get("result") instanceof List<?> results)) {
+			throw new IllegalStateException("Invalid response while loading product icons");
+		}
+		List<Map<String, Object>> icons = new ArrayList<>();
+		for (Object result : results) {
+			if (!(result instanceof Map<?, ?> fields)) {
+				throw new IllegalStateException("Invalid product icon in server response");
+			}
+			Map<String, Object> icon = new HashMap<>();
+			for (Entry<?, ?> field : fields.entrySet()) {
+				if (!(field.getKey() instanceof String key)) {
+					throw new IllegalStateException("Invalid product icon field in server response");
+				}
+				icon.put(key, field.getValue());
+			}
+			icons.add(icon);
+		}
+		return icons;
 	}
 
 	public Set<String> getAllNetbootProductNames() {
