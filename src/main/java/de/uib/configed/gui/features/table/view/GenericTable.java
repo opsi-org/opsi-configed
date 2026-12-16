@@ -20,6 +20,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 
 import javax.swing.JCheckBoxMenuItem;
+import javax.swing.JMenu;
 import javax.swing.JPopupMenu;
 import javax.swing.JTable;
 import javax.swing.ListSelectionModel;
@@ -423,8 +424,19 @@ public class GenericTable extends JTable {
 		return editor != null ? editor : super.getCellEditor(row, column);
 	}
 
-	private JPopupMenu getPopupMenu() {
+	JPopupMenu getPopupMenu() {
 		JPopupMenu popupMenu = new JPopupMenu();
+		initializeColumnVisibilityMenu(popupMenu);
+		return popupMenu;
+	}
+
+	public JMenu createColumnVisibilityMenu(String title) {
+		JMenu menu = new JMenu(title);
+		initializeColumnVisibilityMenu(menu.getPopupMenu());
+		return menu;
+	}
+
+	private void initializeColumnVisibilityMenu(JPopupMenu popupMenu) {
 		List<TableColumnConfig> columns = model.getColumns();
 
 		for (TableColumnConfig column : columns) {
@@ -457,8 +469,6 @@ public class GenericTable extends JTable {
 				// No action needed when the popup menu is canceled
 			}
 		});
-
-		return popupMenu;
 	}
 
 	private JCheckBoxMenuItem createShowColumnCheckBoxMenuItem(TableColumnConfig column) {
