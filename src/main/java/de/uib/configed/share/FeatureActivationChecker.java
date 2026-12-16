@@ -32,6 +32,7 @@ import de.uib.configed.share.logging.Logging;
  */
 public final class FeatureActivationChecker {
 	public enum Feature {
+		CACHE
 	}
 
 	private static EnumSet<Feature> activatedFeatures;

@@ -61,6 +61,8 @@ public class ProductOptionsComboBoxModeller implements ComboBoxModeller {
 				"actualProduct=", productBeingEdited);
 		if (ActionRequest.KEY.equals(columnKey)) {
 			possibleOptions = producePossibleActions(productBeingEdited);
+		} else if (ProductState.KEY_CACHE_REQUEST.equals(columnKey)) {
+			possibleOptions = new String[] { ProductState.CACHE_REQUEST_NONE, ProductState.CACHE_REQUEST_CACHE };
 		} else if (InstallationStatus.KEY.equals(columnKey)) {
 			possibleOptions = producePossibleInstallationStatus(InstallationStatus.getDisplayLabelsForChoice(),
 					productBeingEdited);

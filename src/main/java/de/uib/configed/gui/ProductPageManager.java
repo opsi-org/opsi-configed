@@ -26,6 +26,8 @@ import de.uib.configed.core.infrastructure.messagebus.WebSocketEvent;
 import de.uib.configed.gui.data.InstallationStateUpdateManager;
 import de.uib.configed.gui.features.productpage.PanelProductSettings;
 import de.uib.configed.gui.type.OpsiPackage;
+import de.uib.configed.share.FeatureActivationChecker;
+import de.uib.configed.share.FeatureActivationChecker.Feature;
 import de.uib.configed.share.Utils;
 import de.uib.configed.share.logging.Logging;
 
@@ -185,6 +187,16 @@ public class ProductPageManager implements MessagebusListener {
 				attributes.add(ProductState.KEY_ACTION_RESULT);
 				attributes.add(ProductState.KEY_LAST_ACTION);
 				attributes.add(ProductState.KEY_INSTALLATION_INFO);
+			} else if (ProductState.KEY_CACHE_STATUS_INFO.equals(v)) {
+				if (FeatureActivationChecker.isFeatureActivated(Feature.CACHE)) {
+					attributes.add(ProductState.KEY_CACHE_STATUS);
+					attributes.add(ProductState.KEY_CACHE_VERSION);
+					attributes.add(ProductState.KEY_CACHE_INFO);
+				}
+			} else if (ProductState.KEY_CACHE_REQUEST.equals(v)) {
+				if (FeatureActivationChecker.isFeatureActivated(Feature.CACHE)) {
+					attributes.add(ProductState.KEY_CACHE_REQUEST);
+				}
 			} else {
 				attributes.add(v);
 			}
