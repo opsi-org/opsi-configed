@@ -257,6 +257,10 @@ public class ProductTable {
 
 			columnDict.put(ProductState.KEY_VERSION_INFO,
 					Configed.getResourceValue("InstallationStateTableModel.productVersion"));
+			columnDict.put(ProductState.KEY_CACHE_REQUEST,
+					Configed.getResourceValue("InstallationStateTableModel.cacheRequest"));
+			columnDict.put(ProductState.KEY_CACHE_STATUS_INFO,
+					Configed.getResourceValue("InstallationStateTableModel.cacheStatus"));
 
 			columnDict.put(ProductState.KEY_LAST_STATE_CHANGE,
 					Configed.getResourceValue("InstallationStateTableModel.lastStateChange"));
@@ -397,6 +401,7 @@ public class ProductTable {
 
 			RowState rowState = RowState.NORMAL;
 			if (ProductState.KEY_INSTALLATION_STATUS.equals(colKey) || ProductState.KEY_ACTION_REQUEST.equals(colKey)
+					|| ProductState.KEY_CACHE_REQUEST.equals(colKey)
 					|| ProductState.KEY_INSTALLATION_INFO.equals(colKey)) {
 				if (originalValue == null) {
 					rowState = RowState.MISSING_DATA;

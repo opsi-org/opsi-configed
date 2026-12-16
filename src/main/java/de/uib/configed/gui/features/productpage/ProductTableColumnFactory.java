@@ -35,6 +35,8 @@ import de.uib.configed.gui.features.table.TableColumnConfig;
 import de.uib.configed.gui.share.table.gui.AdaptingCellEditor;
 import de.uib.configed.gui.share.table.gui.ColorTableCellRenderer;
 import de.uib.configed.gui.share.table.gui.DynamicCellEditor;
+import de.uib.configed.share.FeatureActivationChecker;
+import de.uib.configed.share.FeatureActivationChecker.Feature;
 import de.uib.configed.share.logging.Logging;
 
 public class ProductTableColumnFactory {
@@ -145,6 +147,30 @@ public class ProductTableColumnFactory {
 				.header(ProductTable.getColumnTitle(ProductState.KEY_VERSION_INFO)).editable(false)
 				.prefferedWidth(WIDTH_COLUMN_VERSION_INFO).renderer(new ProductVersionCellRenderer(configedMain))
 				.build());
+
+		if (FeatureActivationChecker.isFeatureActivated(Feature.CACHE)) {
+			columns.add(TableColumnConfig.builder().key(ProductState.KEY_CACHE_STATUS_INFO)
+					.header(ProductTable.getColumnTitle(ProductState.KEY_CACHE_STATUS_INFO)).editable(false)
+					.prefferedWidth(WIDTH_COLUMN_VERSION_INFO).toggleable(true)
+					.renderer(new ColoredTableCellRenderer()).build());
+
+			columns.add(TableColumnConfig.builder().key(ProductState.KEY_CACHE_REQUEST)
+					.header(ProductTable.getColumnTitle(ProductState.KEY_CACHE_REQUEST)).editable(true)
+					.prefferedWidth(WIDTH_COLUMN_PRODUCT_STATE).toggleable(true)
+					.renderer(new ColoredTableCellRenderer() {
+						@Override
+						public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected,
+								boolean hasFocus, int row, int column) {
+							Component component = super.getTableCellRendererComponent(table, value, isSelected, hasFocus,
+									row, column);
+							if (ProductState.CACHE_REQUEST_NONE.equals(value)) {
+								setText("");
+							}
+							return component;
+						}
+					})
+					.editor(new AdaptingCellEditor(new JComboBox<>(), comboBoxModeller, true)).build());
+		}
 
 		Map<String, Boolean> productDisplayFields = type == ProductSettingsType.LOCALBOOT_PRODUCT_SETTINGS
 				? PersistenceControllerFactory.getPersistenceController().getDataServices().product

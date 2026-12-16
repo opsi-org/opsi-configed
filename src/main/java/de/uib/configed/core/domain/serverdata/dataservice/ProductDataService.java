@@ -1403,12 +1403,20 @@ public class ProductDataService extends DataService {
 						? UserPreferences.LOCALBOOT_TABLE_DISPLAY_FIELDS
 						: UserPreferences.NETBOOT_TABLE_DISPLAY_FIELDS);
 
+		Set<String> userSavedDisplayFields = userSavedDisplayFieldsString.isEmpty() ? Set.of()
+				: new HashSet<>(List.of(userSavedDisplayFieldsString.split(",")));
+
+		productOnClientsDisplayFields.put(ProductState.KEY_CACHE_STATUS_INFO,
+				userSavedDisplayFields.contains(ProductState.KEY_CACHE_STATUS_INFO));
+		productOnClientsDisplayFields.put(ProductState.KEY_CACHE_REQUEST,
+				userSavedDisplayFields.contains(ProductState.KEY_CACHE_REQUEST));
+
 		// We want an empty Array of options if userSavedDisplayFieldsString is empty
 		// instead of an Array with one empty String
-		String[] userSavedDisplayFields = userSavedDisplayFieldsString.isEmpty() ? new String[0]
+		String[] userSavedDisplayFieldArray = userSavedDisplayFieldsString.isEmpty() ? new String[0]
 				: userSavedDisplayFieldsString.split(",");
 
-		for (String displayField : userSavedDisplayFields) {
+		for (String displayField : userSavedDisplayFieldArray) {
 			productOnClientsDisplayFields.put(displayField, true);
 		}
 
@@ -1457,6 +1465,8 @@ public class ProductDataService extends DataService {
 		possibleValues.add(ProductState.KEY_PRODUCT_PRIORITY);
 		possibleValues.add(ProductState.KEY_LAST_STATE_CHANGE);
 		possibleValues.add(ProductState.KEY_VERSION_INFO);
+		possibleValues.add(ProductState.KEY_CACHE_STATUS_INFO);
+		possibleValues.add(ProductState.KEY_CACHE_REQUEST);
 		return possibleValues;
 	}
 }

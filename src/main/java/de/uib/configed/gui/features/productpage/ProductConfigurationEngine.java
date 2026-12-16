@@ -165,6 +165,9 @@ public class ProductConfigurationEngine {
 		row.put(ProductState.KEY_ACTION_SEQUENCE,
 				normalizePosition(getVisualValue(ProductState.KEY_ACTION_SEQUENCE, productId)));
 		row.put(ProductState.KEY_VERSION_INFO, computeVersionDisplay(productId, globalProductInfos));
+		row.put(ProductState.KEY_CACHE_REQUEST, getVisualValue(ProductState.KEY_CACHE_REQUEST, productId));
+		row.put(ProductState.KEY_CACHE_STATUS_INFO,
+				getVisualValue(ProductState.KEY_CACHE_STATUS_INFO, productId));
 		row.put(ProductState.KEY_INSTALLATION_INFO, getVisualValue(ProductState.KEY_INSTALLATION_INFO, productId));
 		row.put(ProductState.KEY_LAST_STATE_CHANGE, getVisualValue(ProductState.KEY_LAST_STATE_CHANGE, productId));
 		return row;
@@ -347,7 +350,9 @@ public class ProductConfigurationEngine {
 
 	public void updateProductsStates(Iterable<String> clients, String productId, String columnId, String value) {
 		clients.forEach((String clientId) -> {
-			checkForContradictingAssignments(clientId, productId, columnId, value);
+			if (!ProductState.KEY_CACHE_REQUEST.equals(columnId)) {
+				checkForContradictingAssignments(clientId, productId, columnId, value);
+			}
 
 			changedProductStates.computeIfAbsent(clientId, k -> new HashMap<>())
 					.computeIfAbsent(productId, k -> new HashMap<>()).put(columnId, value);
