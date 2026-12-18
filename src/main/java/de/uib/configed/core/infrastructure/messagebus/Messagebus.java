@@ -339,6 +339,7 @@ public class Messagebus implements MessagebusListener {
 		String type = (String) message.get("type");
 		if (WebSocketEvent.CHANNEL_SUBSCRIPTION_EVENT.toString().equals(type)) {
 			initialSubscriptionReceived = true;
+			Logging.notice(this, "Subscribed messagebus channels: ", message.get("subscribed_channels"));
 			if (message.get("subscribed_channels") == null) {
 				Logging.warning("No channels in subscription event: ", message);
 				return;

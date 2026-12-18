@@ -216,6 +216,20 @@ class GenericTableViewUpdateTest {
 	}
 
 	@Test
+	void shouldKeepRowStatesAndNotMarkDirty_whenMultipleCellsRefreshed() {
+		GenericTableViewModel model = baseModel();
+
+		GenericTableViewMsg msg = new GenericTableViewMsg.MultipleCellsRefreshed(
+				List.of(new GenericTableViewMsg.CellEdited(0, 1, "from_server")));
+
+		UpdateResult<GenericTableViewModel, GenericTableViewEffect> result = GenericTableViewUpdate.update(msg, model);
+
+		assertEquals("from_server", result.model().getRows().get(0).getValue("data1", String.class));
+		assertEquals(RowState.NORMAL, result.model().getRows().get(0).getState());
+		assertFalse(result.model().isDirty());
+	}
+
+	@Test
 	void shouldRestoreDefaultValueAndNormalState_whenUnpinningEditedKeyValueRow() {
 		List<Object> defaultValue = List.of("default");
 		List<Object> editedValue = List.of("edited");
