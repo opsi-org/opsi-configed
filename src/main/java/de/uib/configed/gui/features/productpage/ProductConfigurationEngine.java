@@ -120,13 +120,79 @@ public class ProductConfigurationEngine {
 	}
 
 	public void updateClientProductStates(String clientId, Collection<Map<String, String>> productInfos) {
-		if (!productInfos.isEmpty()) {
-			for (Map<String, String> productInfo : productInfos) {
-				allClientsProductStates.get(clientId).put(productInfo.get("productId"), productInfo);
-			}
-		} else {
-			allClientsProductStates.get(clientId).clear();
+		Map<String, Map<String, String>> clientStates = allClientsProductStates.get(clientId);
+		Set<String> fetchedProductIds = new HashSet<>();
+		for (Map<String, String> productInfo : productInfos) {
+			fetchedProductIds.add(productInfo.get("productId"));
+			clientStates.put(productInfo.get("productId"), productInfo);
 		}
+
+		// Products without server state were deleted, unless the user changed them
+		clientStates.keySet().removeIf(productId -> !fetchedProductIds.contains(productId)
+				&& !hasChangedStates(clientId, productId));
+	}
+
+	/**
+	 * Merges server states of single products into the existing states of the
+	 * client. Only the keys contained in the given infos are refreshed, all other
+	 * states of the client stay untouched. Values the user changed but did not
+	 * save yet are not overwritten. Requested products without server state were
+	 * deleted on the server and fall back to their defaults.
+	 */
+	public void mergeClientProductStates(String clientId, Set<String> requestedProductIds,
+			Collection<Map<String, String>> productInfos) {
+		if (allClientsProductStates == null || combinedVisualValues == null) {
+			return;
+		}
+
+		Map<String, Map<String, String>> clientStates = allClientsProductStates.computeIfAbsent(clientId,
+				ignored -> new LinkedHashMap<>());
+
+		Set<String> missingProductIds = new LinkedHashSet<>(requestedProductIds);
+		for (Map<String, String> productInfo : productInfos) {
+			String productId = productInfo.get(ProductState.KEY_PRODUCT_ID);
+			missingProductIds.remove(productId);
+
+			Map<String, String> serverValues = new HashMap<>(productInfo);
+			serverValues.keySet().removeIf(key -> getChangedState(clientId, productId, key) != null);
+			clientStates.computeIfAbsent(productId, ignored -> new HashMap<>()).putAll(serverValues);
+
+			for (String key : serverValues.keySet()) {
+				if (combinedVisualValues.containsKey(key)) {
+					refreshCombinedVisualState(allClientsProductStates, productId, key);
+				}
+			}
+		}
+
+		for (String productId : missingProductIds) {
+			clientStates.remove(productId);
+			resetToDefaults(productId);
+		}
+	}
+
+	private void resetToDefaults(String productId) {
+		if (globalProductInfos == null || globalProductInfos.get(productId) == null) {
+			return;
+		}
+
+		for (String key : ProductState.KEYS) {
+			combinedVisualValues.get(key).put(productId, ProductState.KEY_PRODUCT_PRIORITY.equals(key)
+					? ("" + globalProductInfos.get(productId).get(key))
+					: ProductState.getDefaultProductState().get(key));
+		}
+	}
+
+	/**
+	 * Builds the table row of a product from the current states, or returns
+	 * {@code null} if the product is unknown to this table.
+	 */
+	public Map<String, Object> buildRow(String productId) {
+		if (globalProductInfos == null || globalProductInfos.get(productId) == null
+				|| !availableProductNames.contains(productId)) {
+			return null;
+		}
+
+		return buildRowForProduct(productId);
 	}
 
 	public void completeWithDefaults(Iterable<String> clients) {
@@ -284,7 +350,16 @@ public class ProductConfigurationEngine {
 		}
 	}
 
+	private boolean hasChangedStates(String clientId, String productId) {
+		return changedProductStates != null && changedProductStates.containsKey(clientId)
+				&& changedProductStates.get(clientId).containsKey(productId);
+	}
+
 	public String getChangedState(String clientId, String product, String stateType) {
+		if (changedProductStates == null) {
+			return null;
+		}
+
 		Map<String, Map<String, String>> changedStatesForClient = changedProductStates.get(clientId);
 		if (changedStatesForClient == null) {
 			return null;

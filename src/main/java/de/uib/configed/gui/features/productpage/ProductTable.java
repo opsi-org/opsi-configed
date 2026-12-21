@@ -364,6 +364,15 @@ public class ProductTable {
 		tableViewComponent.dispatch(new GenericTableViewMsg.ChangeOriginalSnapshot(rows));
 	}
 
+	public void mergeClientProductStates(String clientId, Set<String> requestedProductIds,
+			List<Map<String, String>> productInfos) {
+		engine.mergeClientProductStates(clientId, requestedProductIds, productInfos);
+	}
+
+	public Map<String, Object> buildRow(String productId) {
+		return engine.buildRow(productId);
+	}
+
 	public void setActionRequestForSelectedProducts(String actionRequest) {
 		for (int i = 0; i < tableViewComponent.getRowCount(); i++) {
 			String rowId = tableViewComponent.getRowByModelIndex(i).getId();

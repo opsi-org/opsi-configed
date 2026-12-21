@@ -29,6 +29,7 @@ import de.uib.configed.gui.features.table.GenericTableViewMsg.ChangeSortOrder;
 import de.uib.configed.gui.features.table.GenericTableViewMsg.DeleteRows;
 import de.uib.configed.gui.features.table.GenericTableViewMsg.InvertSelection;
 import de.uib.configed.gui.features.table.GenericTableViewMsg.MultipleCellsEdited;
+import de.uib.configed.gui.features.table.GenericTableViewMsg.MultipleCellsRefreshed;
 import de.uib.configed.gui.features.table.GenericTableViewMsg.ResizeColumns;
 import de.uib.configed.gui.features.table.GenericTableViewMsg.ToggleColumn;
 import de.uib.configed.gui.features.table.RowData.RowState;
@@ -45,7 +46,8 @@ public final class GenericTableViewUpdate {
 			GenericTableViewModel model) {
 		return switch (msg) {
 		case CellEdited(int rowIdx, int colIdx, Object newValue) -> handleCellEdit(rowIdx, colIdx, newValue, model);
-		case MultipleCellsEdited(List<CellEdited> edits) -> handleMultipleCellEdits(edits, model);
+		case MultipleCellsEdited(List<CellEdited> edits) -> handleMultipleCellEdits(edits, model, false);
+		case MultipleCellsRefreshed(List<CellEdited> edits) -> handleMultipleCellEdits(edits, model, true);
 		case ToggleColumn(String columnKey) -> handleToggleColumn(columnKey, model);
 		case ChangeSelection(Set<String> selectedRows) -> UpdateResult.withEffect(
 				model.toBuilder().selectedRows(selectedRows).rebuildTableModel(false).build(),
@@ -108,7 +110,7 @@ public final class GenericTableViewUpdate {
 	}
 
 	private static UpdateResult<GenericTableViewModel, GenericTableViewEffect> handleMultipleCellEdits(
-			List<CellEdited> edits, GenericTableViewModel model) {
+			List<CellEdited> edits, GenericTableViewModel model, boolean keepRowStates) {
 
 		if (edits.isEmpty()) {
 			return UpdateResult.noEffect(model);
@@ -157,8 +159,8 @@ public final class GenericTableViewUpdate {
 			mergedValues.putAll(pendingChanges);
 
 			// Calculate state based on changes
-			RowState finalState = calculateRowStateFromChanges(oldRow, pendingChanges, strategy,
-					model.isKeyValueTable());
+			RowState finalState = keepRowStates ? oldRow.getState()
+					: calculateRowStateFromChanges(oldRow, pendingChanges, strategy, model.isKeyValueTable());
 
 			RowData updatedRow = oldRow.toBuilder().values(mergedValues).state(finalState).build();
 

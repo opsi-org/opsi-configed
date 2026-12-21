@@ -14,6 +14,7 @@ import javax.swing.SortOrder;
 
 public sealed interface GenericTableViewMsg
 		permits GenericTableViewMsg.CellEdited, GenericTableViewMsg.MultipleCellsEdited,
+		GenericTableViewMsg.MultipleCellsRefreshed,
 		GenericTableViewMsg.ToggleColumn, GenericTableViewMsg.ChangeSelection, GenericTableViewMsg.AddRow,
 		GenericTableViewMsg.DeleteRows, GenericTableViewMsg.ChangeOriginalSnapshot, GenericTableViewMsg.ChangeSortOrder,
 		GenericTableViewMsg.ResizeColumns, GenericTableViewMsg.ApplyRowFilter, GenericTableViewMsg.InvertSelection {
@@ -21,6 +22,14 @@ public sealed interface GenericTableViewMsg
 	}
 
 	record MultipleCellsEdited(List<CellEdited> edits) implements GenericTableViewMsg {
+	}
+
+	/**
+	 * Cell values that were changed from outside (e.g. by the server). In
+	 * contrast to {@link MultipleCellsEdited} the row states are kept, so the
+	 * rows are not marked as modified by the user.
+	 */
+	record MultipleCellsRefreshed(List<CellEdited> edits) implements GenericTableViewMsg {
 	}
 
 	record ToggleColumn(String columnKey) implements GenericTableViewMsg {

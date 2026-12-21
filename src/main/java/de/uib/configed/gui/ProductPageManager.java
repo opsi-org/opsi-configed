@@ -142,18 +142,18 @@ public class ProductPageManager implements MessagebusListener {
 		panelProductSettings.restoreFilterState(oldProductSelection);
 	}
 
-	public void updateProductTableForClient(String clientId, String productType) {
+	public void updateProductTableForClient(String clientId, String productType, Set<String> productIds) {
 		if (clientConfiguration.getSelectedIndex() == 1
 				&& OpsiPackage.LOCALBOOT_PRODUCT_SERVER_STRING.equals(productType)) {
 			List<String> attributes = getAttributesFromProductDisplayFields(
 					getDisplayFieldsList(persistenceController.getDataServices().product
 							.getProductOnClientsDisplayFieldsLocalbootProducts()));
-			updateManager.updateProductTableForClient(clientId, attributes);
+			updateManager.updateProductTableForClient(clientId, attributes, productType, productIds);
 		} else if (clientConfiguration.getSelectedIndex() == 2
 				&& OpsiPackage.NETBOOT_PRODUCT_SERVER_STRING.equals(productType)) {
 			List<String> attributes = getAttributesFromProductDisplayFields(getDisplayFieldsList(
 					persistenceController.getDataServices().product.getProductOnClientsDisplayFieldsNetbootProducts()));
-			updateManager.updateProductTableForClient(clientId, attributes);
+			updateManager.updateProductTableForClient(clientId, attributes, productType, productIds);
 		} else {
 			Logging.info(this, "in updateProduct nothing to update because Tab for productType ", productType,
 					"not open or configed not yet initialized");
@@ -192,6 +192,7 @@ public class ProductPageManager implements MessagebusListener {
 					attributes.add(ProductState.KEY_CACHE_STATUS);
 					attributes.add(ProductState.KEY_CACHE_VERSION);
 					attributes.add(ProductState.KEY_CACHE_INFO);
+					attributes.add(ProductState.KEY_CACHE_STATUS_INFO);
 				}
 			} else if (ProductState.KEY_CACHE_REQUEST.equals(v)) {
 				if (FeatureActivationChecker.isFeatureActivated(Feature.CACHE)) {
@@ -296,10 +297,12 @@ public class ProductPageManager implements MessagebusListener {
 		}
 
 		String eventType = (String) message.get("event");
+		Logging.info(this, "Received messagebus event ", eventType);
 
 		if (WebSocketEvent.PRODUCT_ON_CLIENT_CREATED.toString().equals(eventType)
 				|| WebSocketEvent.PRODUCT_ON_CLIENT_UPDATED.toString().equals(eventType)
 				|| WebSocketEvent.PRODUCT_ON_CLIENT_DELETED.toString().equals(eventType)) {
+			Logging.notice(this, "Received product on client event ", eventType, " with data ", message.get("data"));
 			updateManager.updateProduct(POJOReMapper.remap(message.get("data")));
 		}
 	}
