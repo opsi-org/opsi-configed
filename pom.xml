@@ -168,7 +168,7 @@
         <dependency>
             <groupId>at.yawk.lz4</groupId>
             <artifactId>lz4-java</artifactId>
-            <version>1.16.0</version>
+            <version>1.17.1</version>
         </dependency>
 
         <!-- https://mvnrepository.com/artifact/org.openjfx/javafx-swing -->
@@ -305,7 +305,7 @@
         <dependency>
             <groupId>org.java-websocket</groupId>
             <artifactId>Java-WebSocket</artifactId>
-            <version>1.6.0</version>
+            <version>1.6.1</version>
         </dependency>
 
         <!-- Source: https://mvnrepository.com/artifact/tools.jackson.core/jackson-databind -->
@@ -327,14 +327,14 @@
         <dependency>
             <groupId>org.msgpack</groupId>
             <artifactId>msgpack-core</artifactId>
-            <version>0.9.12</version>
+            <version>0.9.15</version>
         </dependency>
 
         <!-- https://mvnrepository.com/artifact/org.msgpack/jackson-dataformat-msgpack -->
         <dependency>
             <groupId>org.msgpack</groupId>
             <artifactId>jackson-dataformat-msgpack</artifactId>
-            <version>0.9.12</version>
+            <version>0.9.15</version>
         </dependency>
 
         <!-- Source: https://mvnrepository.com/artifact/org.jetbrains.jediterm/jediterm-core -->
@@ -449,7 +449,7 @@
         <dependency>
             <groupId>com.miglayout</groupId>
             <artifactId>miglayout-swing</artifactId>
-            <version>11.5.2</version>
+            <version>11.5.3</version>
         </dependency>
 
         <!-- https://mvnrepository.com/artifact/org.jacoco/jacoco-maven-plugin -->
